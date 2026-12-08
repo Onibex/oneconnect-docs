@@ -50,6 +50,8 @@ If you run into an issue while deploying or activating the Smart Gateway, check 
 
 📖 Explore the [Smart Gateway documentation](./Smart_Gateway) for architecture guides, deployment manuals, and configuration references.
 
+💻 Browse the [Smart Gateway source code](#smart-gateway-source-code), one repository per component.
+
 ---
 
 ### Phase 3 — Connect: Kafka Connectors
@@ -62,6 +64,52 @@ If you run into an issue while deploying or activating the Smart Gateway, check 
 Onibex offers **Premium Kafka Connectors** that are **Confluent Gold-Verified**, supporting automatic schema evolution, full CDC (INSERT/UPDATE/DELETE), idempotent writes, and OAuth-based security.
 
 📖 Learn more in the [Premium Connectors documentation](./Technical_Information/04-Premium_Connectors.md).
+
+---
+
+## Smart Gateway Source Code
+
+The Smart Gateway source code is public on GitHub, with one repository per component. Each repository has its own README and license.
+
+### Deployment
+
+| Repository | What it is |
+|---|---|
+| [oneconnect-deployment](https://github.com/Onibex/oneconnect-deployment) | Helm charts to deploy the Smart Gateway on Kubernetes: AWS (EKS), Azure (AKS) and Google Cloud (GKE), plus Terraform for the AWS infrastructure. Start here to install it. |
+
+### Platform Services
+
+The `oneconnect` Helm chart installs these services once per cluster.
+
+| Repository | What it is |
+|---|---|
+| [oneconnect-smartgateway-api-gateway](https://github.com/Onibex/oneconnect-smartgateway-api-gateway) | API gateway (Spring Cloud Gateway): the single entry point, which routes every request and validates the JWT. |
+| [oneconnect-smartgateway-auth](https://github.com/Onibex/oneconnect-smartgateway-auth) | Login, users and JWT authentication. |
+| [oneconnect-smartgateway-builder](https://github.com/Onibex/oneconnect-smartgateway-builder) | Orchestrator: creates the components of each workspace in Kubernetes. |
+| [oneconnect-smartgateway-frontend](https://github.com/Onibex/oneconnect-smartgateway-frontend) | Web interface of the Smart Gateway (Next.js). |
+| [oneconnect-smartgateway-cwc-back](https://github.com/Onibex/oneconnect-smartgateway-cwc-back) | Catalog backend for the web interface. |
+| [oneconnect-smartgateway-email](https://github.com/Onibex/oneconnect-smartgateway-email) | Email notifications: consumes events from Apache Kafka and sends the emails. |
+| [oneconnect-smartgateway-logs](https://github.com/Onibex/oneconnect-smartgateway-logs) | Centralized workspace logs and log alerts. |
+| [oneconnect-smartgateway-metrics](https://github.com/Onibex/oneconnect-smartgateway-metrics) | Workspace metrics. |
+| [oneconnect-smartgateway-database](https://github.com/Onibex/oneconnect-smartgateway-database) | MariaDB schemas and seed data for the platform. |
+
+### Workspace Components
+
+For each workspace, the builder creates these components in Kubernetes.
+
+| Repository | What it is |
+|---|---|
+| [oneconnect-smartgateway-kafka-producer](https://github.com/Onibex/oneconnect-smartgateway-kafka-producer) | Receives data from SAP over HTTP and publishes it to Apache Kafka. |
+| [oneconnect-smartgateway-kafka-consumer](https://github.com/Onibex/oneconnect-smartgateway-kafka-consumer) | Creates the sink connectors in Kafka Connect that write the data to its destination. |
+| [oneconnect-smartgateway-kafka-connect](https://github.com/Onibex/oneconnect-smartgateway-kafka-connect) | Recipe for the Kafka Connect image that delivers the data from Kafka topics to the destination platforms. |
+| [oneconnect-smartgateway-asksap](https://github.com/Onibex/oneconnect-smartgateway-asksap) | Ask SAP producer: streams SAP data into Apache Kafka. |
+| [oneconnect-smartgateway-sap-otel-bridge](https://github.com/Onibex/oneconnect-smartgateway-sap-otel-bridge) | SAP OTel Bridge: sends SAP telemetry to OpenTelemetry. |
+
+### Other Repositories
+
+| Repository | What it is |
+|---|---|
+| [oneconnect-smartgateway-loadbalancer](https://github.com/Onibex/oneconnect-smartgateway-loadbalancer) | Netflix Eureka service registry and a Spring Cloud Gateway for a service-discovery topology. The Helm charts do not install it. |
 
 ---
 
