@@ -1,98 +1,100 @@
-# Installation Guide — Smart Gateway Helm Chart (AWS EKS, BYOC)
+# Install the OneConnect Smart Gateway on AWS (Amazon EKS)
 
-This Helm Chart deploys Smart Gateway on Kubernetes (microservices + MariaDB + required configuration).
+This guide installs the **OneConnect Smart Gateway** in your own AWS account (the BYOC model): an Amazon EKS cluster, Apache Kafka and the Smart Gateway services. It is written for the cloud or platform engineer who runs the installation. Everything it uses is public: the Helm charts and the Terraform code are in the [oneconnect-deployment](https://github.com/Onibex/oneconnect-deployment) repository.
 
-Optimized for:
-
-1. **EKS (AWS)**
+If you would rather have Onibex install it for you, see [Implementation and support](#implementation-and-support).
 
 ---
 
-## Before you start (requirements)
+## Overview
 
-You need:
+| Step | What you do |
+|---|---|
+| [1. Check the requirements](#1-check-the-requirements) | Decisions, permissions, quotas and tools |
+| [2. Create or choose the EKS cluster](#2-create-or-choose-the-eks-cluster) | With the Terraform of the repository, or an EKS cluster you already have |
+| [3. Get the charts](#3-get-the-charts) | Clone `oneconnect-deployment` |
+| [4. Prepare the secrets](#4-prepare-the-secrets) | Passwords, and access to the container images |
+| [5. Install Kafka](#5-install-kafka) | The Strimzi operator and the `kafka-platform` chart, or your own Kafka |
+| [6. Install OneConnect](#6-install-oneconnect) | The `oneconnect` chart |
+| [7. Verify and log in](#7-verify-and-log-in) | Pods, addresses and first use |
 
-- **Compressed folder:** `SmartGatewayHelmChart.zip`
-- Kubernetes **1.19+**
-- Helm **3.0+**
-- Cluster access (`kubectl` configured)
-- Docker Hub token (**Docker Hub Token will be provided by the Onibex Team**)
-- **PersistentVolume provisioner** (MariaDB and DataSyncHub)
-- **Database:** MariaDB 12.3 LTS, deployed by the chart. Use a new installation: a database volume from a previous MySQL 8 installation cannot be reused.
-- Cloud-specific controllers / CSI drivers (LoadBalancer + Storage)
+With Terraform, the cluster takes about 15 to 20 minutes. The charts take about 20 minutes more with Kafka, or 15 without it.
 
-Verify tooling:
+There are two ways to run Kafka:
+
+| Variant | For whom | What gets installed |
+|---|---|---|
+| **With Kafka** (default) | You have no Kafka of your own | The Strimzi operator, the `kafka-platform` chart (Kafka, Schema Registry and AKHQ) and the `oneconnect` chart |
+| **With your own Kafka** | You already run Kafka, for example Confluent Platform or Confluent Cloud | Only the `oneconnect` chart |
+
+Neither variant installs Kafka Connect up front: the builder service creates one when a workspace needs it.
+
+---
+
+## 1. Check the requirements
+
+- **Read the [Installation Requirements](../Installation_Requirements.md)**: the decisions to make first (region, network range, internal or public access), the AWS permissions and quotas, the network ports and what is needed on the SAP side. For sizing, see [Minimum Requirements](../Minimum_Requirements.md).
+- **An IAM identity with administrator permissions**, able to create IAM roles. Whoever creates the cluster with Terraform becomes its administrator. Use the same identity for `kubectl` and Helm, or add an EKS access entry for another one.
+- **Tools** on the machine that runs Helm: the AWS CLI, `kubectl`, Helm 3, `git` and `openssl`, in a bash shell (Linux, macOS, or Git Bash on Windows).
+- **Access to the container images**: see [Image access](#image-access).
+
+---
+
+## 2. Create or choose the EKS cluster
+
+### Option 1: create it with Terraform (recommended)
+
+The repository includes Terraform for AWS in [`terraform/aws`](https://github.com/Onibex/oneconnect-deployment/tree/main/terraform/aws). It creates:
+
+| Resource | Details |
+|---|---|
+| Network | **A new VPC** (default): 3 availability zones, private subnets for the nodes, public subnets and one NAT gateway. **Or a VPC you already have**: Terraform creates nothing in your network; it checks your VPC and subnets and tags the node subnets |
+| Cluster | Amazon EKS, with its own KMS key and a CloudWatch log group |
+| Nodes | 2 × `m6a.xlarge` (4 vCPU and 16 GiB each), up to 4, each with an encrypted 100 GiB `gp3` disk |
+| For the charts | The `gp3` StorageClass and the AWS Load Balancer Controller |
+
+You can run it from **AWS CloudShell**, with nothing to install on your machine, or from a workstation. Follow the [Terraform README](https://github.com/Onibex/oneconnect-deployment/blob/main/terraform/aws/README.md): the variables, the two `terraform apply` runs and, if your policy does not allow a new VPC, [the option for an existing VPC](https://github.com/Onibex/oneconnect-deployment/blob/main/terraform/aws/README.md#option-b-an-existing-vpc-of-the-customer).
+
+> ⚠️ Keep the Terraform state file (`terraform.tfstate`) in a safe place. Without it, the cluster cannot be changed or deleted with Terraform. It also contains sensitive data.
+
+### Option 2: use an EKS cluster you already have
+
+The charts expect:
+
+- at least 2 nodes with 4 vCPU and 16 GiB each, for example `m6a.xlarge`;
+- the EBS CSI driver and a StorageClass named `gp3`. `values-aws.yaml` uses that name for the database, DataSyncHub and Kafka volumes;
+- the AWS Load Balancer Controller, which creates the Network Load Balancers of `values-aws.yaml`, and subnets tagged for it: `kubernetes.io/role/internal-elb=1` for internal load balancers and `kubernetes.io/role/elb=1` for public ones;
+- outbound internet access from the nodes, usually through a NAT gateway, to pull the container images.
+
+### Connect `kubectl` to the cluster
 
 ```bash
-kubectl version --client
-helm version
-kubectl get nodes
+aws eks update-kubeconfig --region <region> --name <cluster-name>
+kubectl get nodes                                                   # 2 nodes Ready
+kubectl get storageclass gp3
+kubectl -n kube-system get deployment aws-load-balancer-controller  # 2/2 ready
 ```
 
 ---
 
-## 1. EKS (AWS)
-
-Go to your EKS resources and connect to **CloudShell** by selecting the icon as shown in the image.
-
-<img width="922" height="464" alt="image" src="https://github.com/user-attachments/assets/aa3ac3ee-98d6-40a2-aabb-5684e964c0ce" />
-
-Verify your AWS identity. Execute the following command:
+## 3. Get the charts
 
 ```bash
-aws sts get-caller-identity
+git clone https://github.com/Onibex/oneconnect-deployment.git
+cd oneconnect-deployment
 ```
 
-<img width="922" height="205" alt="image" src="https://github.com/user-attachments/assets/b7bd35d1-2772-4dfe-ac5a-2e13c039867c" />
+Without git, download the repository from GitHub with **Code → Download ZIP** and unzip it.
 
-List your EKS clusters in the region where they were created.
+**Run every command of the next steps from the root folder of the repository.** The charts are in `charts/oneconnect` and `charts/kafka-platform`, version 1.1.0, and the image versions are set in their values.
 
-Run the following command, replacing the region with the one where your cluster is located:
+---
 
-```bash
-aws eks list-clusters --region us-east-2
-```
+## 4. Prepare the secrets
 
-<img width="557" height="167" alt="image" src="https://github.com/user-attachments/assets/dd994d50-cd6c-4586-bf40-858e1b6ff392" />
+The charts include no credentials and refuse to install without them. Create these files; git ignores both names. Generate each random value with `openssl rand -hex 32`.
 
-Configure `kubectl` access to your EKS cluster (update kubeconfig).
-
-Run the following command and replace `CLUSTER_NAME` with the name of the cluster you want to select, as shown in the image:
-
-```bash
-aws eks update-kubeconfig --region us-east-2 --name CLUSTER_NAME
-```
-
-<img width="922" height="100" alt="image" src="https://github.com/user-attachments/assets/8d894883-9933-483e-83f8-2188107bec59" />
-
-### 1.2) Prepare the chart
-
-- Select the option **Manage files**
-
-<img width="922" height="230" alt="image" src="https://github.com/user-attachments/assets/aeffea57-8d9c-408b-b6b6-23b70e7cfa58" />
-
-- Upload the ZIP folder
-
-<img width="713" height="68" alt="image" src="https://github.com/user-attachments/assets/fb10a57b-8be4-40ee-9ce9-c02b4366478f" />
-
-- Run the following command to extract the ZIP file:
-
-```bash
-unzip SmartGatewayHelmChart.zip
-cd kafka-aws-test   # folder where Chart.yaml exists
-```
-
-### 1.3) Create the secrets files
-
-The chart does not ship any credentials and **refuses to install if they are missing**. Before installing, create these two files in the chart folder. Never commit them or share them; keep a safe copy, because the same values are required on every `helm upgrade`.
-
-Generate each random value with:
-
-```bash
-openssl rand -hex 32
-```
-
-**`secrets.local.yaml`** (OneConnect chart):
+**`charts/oneconnect/secrets.local.yaml`**
 
 ```yaml
 database:
@@ -101,10 +103,10 @@ database:
 appSecrets:
   jwtSecret: "<random, 64 hex characters>"
   softToken: "<random>"
-  emailPassword: "<SMTP password or API key>"
+  emailPassword: ""   # optional: SMTP password or API key of the email service
 ```
 
-**`kafka-platform/secrets.local.yaml`** (AKHQ, the Kafka UI):
+**`charts/kafka-platform/secrets.local.yaml`**, only for the variant with Kafka. It protects AKHQ, the Kafka web UI:
 
 ```yaml
 akhq:
@@ -116,178 +118,190 @@ akhq:
         groups: [admin]
 ```
 
-To get the SHA-256 of the AKHQ admin password:
+To get the SHA-256 of the AKHQ admin password (on macOS, use `shasum -a 256` instead of `sha256sum`):
 
 ```bash
-echo -n 'your-akhq-password' | sha256sum
+printf '%s' 'your-akhq-password' | sha256sum
 ```
 
-> 💡 **Using your own secret manager** (for example AWS Secrets Manager with External Secrets): create the Kubernetes Secrets yourself and set `database.existingSecret` (keys `root-password`, `database-name`, `username`, `password`) and `appSecrets.existingSecret` (keys `jwt-secret`, `soft-token`, `email-password`) instead of the values above.
+- **Keep both files safe, and never commit or share them.** Every `helm upgrade` needs the same values, and the database keeps the passwords it was created with.
+- `emailPassword` can stay empty for the installation. The email service needs it to send user activations, password resets and log alerts: see [Configuring the Email Service](../Using_the_Smart_Gateway/01-Configuring_Email_Service_SMTP.md).
+- **With your own secret manager**, for example AWS Secrets Manager with External Secrets: create the Kubernetes Secrets yourself and set `database.existingSecret` (keys `root-password`, `database-name`, `username` and `password`) and `appSecrets.existingSecret` (keys `jwt-secret`, `soft-token` and `email-password`) instead of the values above.
 
-> ⚠️ The database passwords are stored in the database the first time it starts. Changing `database.rootPassword` or `database.password` later does not update an existing database volume (see [Troubleshooting 02 §6](../../Troubleshooting/02-Deployment_and_Installation.md#6-mariadb-will-not-start-or-services-cannot-reach-it)).
+### Image access
+
+> **Until the container images are published**, the charts pull them from a private Docker Hub repository. Request read-only access at [contact@onibex.com](mailto:contact@onibex.com), and add the token you receive to `charts/oneconnect/secrets.local.yaml`:
+>
+> ```yaml
+> dockerHub:
+>   token: "<read-only token>"
+> ```
 
 ---
 
-## 2. Install Strimzi Operator
+## 5. Install Kafka
 
-Strimzi is the Kubernetes operator that manages Kafka clusters declaratively. It must be installed and running before any Kafka resources are applied.
+### With Kafka (default)
 
-### Step 2.1 — Install via Helm
+1. **The Strimzi operator**, which manages Kafka in Kubernetes:
+
+   ```bash
+   helm install strimzi-operator strimzi-kafka-operator --repo https://strimzi.io/charts/ \
+     --version 0.51.0 -n kafka --create-namespace --wait --timeout 10m
+   ```
+
+2. **Kafka, Schema Registry and AKHQ**: Kafka 4.2 in KRaft mode with one broker, Confluent Schema Registry 7.6.0 and AKHQ. Wait until Kafka is `Ready`:
+
+   ```bash
+   helm install kafka-platform charts/kafka-platform -n kafka \
+     -f charts/kafka-platform/values.yaml \
+     -f charts/kafka-platform/values-aws.yaml \
+     -f charts/kafka-platform/secrets.local.yaml \
+     --wait --timeout 15m
+   kubectl wait kafka/kafka-cluster -n kafka --for=condition=Ready --timeout=10m
+   ```
+
+   AKHQ gets an internal load balancer. To open it, see [AKHQ](#akhq-the-kafka-web-ui).
+
+### With your own Kafka
+
+Skip Strimzi and `kafka-platform`, and create the `kafka` namespace yourself:
 
 ```bash
-helm install strimzi-operator strimzi-kafka-operator \
-  --repo https://strimzi.io/charts/ \
-  --version 0.51.0 \
-  --namespace kafka \
-  --create-namespace
+kubectl create namespace kafka
 ```
 
-### Step 2.2 — Verify Operator Health
+The `oneconnect` chart needs it even without Kafka: it writes there the permissions of the builder and the image pull Secret, and the builder creates the Kafka Connect of each workspace in it.
 
-```bash
-kubectl get pods -n kafka | grep strimzi-cluster-operator
-```
-
-**Expected result:** `strimzi-cluster-operator-xxxx 1/1 Running`
-
-> ℹ️ **Important**
-> Do not proceed to Step 3 until the `strimzi-cluster-operator` pod shows `1/1 Running`. The operator must be healthy before it can process Kafka resources.
+The nodes must be able to reach your Kafka and its Schema Registry. Confluent Cloud uses ports 9092 and 443.
 
 ---
 
-## 3. Deploy Kafka Stack
+## 6. Install OneConnect
 
-Deploy the full Kafka stack: Kafka 4.2 in KRaft mode (not compatible with ZooKeeper), Confluent Schema Registry 7.6.0, and AKHQ (Kafka UI).
+Choose how the console is reached, as decided in the [Installation Requirements](../Installation_Requirements.md#1-decisions-to-make-first):
 
-AKHQ is the web UI used to inspect topics, consumer groups, and messages in the Kafka cluster.
-
-> ℹ️ **Note**
-> Deployment order matters. Always follow the two phases below in sequence.
-
-### Phase 1 — Deploy the Kafka Cluster
-
-The `--set loadBalancer.type` flag controls whether AKHQ is accessible internally (within the VPC) or externally (from the internet).
+- **Public:** run the command as it is. The console and the API gateway get internet-facing Network Load Balancers.
+- **Internal:** remove the two `networking.loadBalancer` lines. The load balancers are internal, and the console is reached only from networks connected to the VPC.
 
 ```bash
-helm install kafka-platform ./kafka-platform \
-  --namespace kafka \
-  --values kafka-platform/values.yaml \
-  --values kafka-platform/values-aws.yaml \
-  --values kafka-platform/secrets.local.yaml \
-  --set loadBalancer.type=external
-```
-
-### Phase 2 — Wait for Kafka Pods
-
-```bash
-kubectl get pods -n kafka -w
-```
-
-All pods must show `1/1 Running` before proceeding:
-
-```
-kafka-cluster-main-pool-0           1/1   Running
-kafka-cluster-entity-operator-xxx   1/1   Running
-schema-registry-xxx                 1/1   Running
-akhq-xxx                            1/1   Running
-```
-
----
-
-## 4. Install OneConnect (choose your cloud)
-
-> **Note:** The `datasynchub` namespace is created automatically.
-
-Replace `[Docker-token]` with your Docker Hub personal access token (e.g. `dckr_pat_xxxxxxxxxxxx`), then execute this command:
-
-```bash
-helm install oneconnect . \
-  --namespace oneconnect \
-  --create-namespace \
-  --values values-aws.yaml \
-  --values secrets.local.yaml \
-  --set dockerHub.token=[Docker-token] \
+helm install oneconnect charts/oneconnect -n oneconnect --create-namespace \
+  -f charts/oneconnect/values-aws.yaml \
+  -f charts/oneconnect/secrets.local.yaml \
   --set networking.loadBalancer.type=external \
-  --timeout 15m
+  --set-string 'networking.loadBalancer.annotations.service\.beta\.kubernetes\.io/aws-load-balancer-scheme=internet-facing' \
+  --timeout 20m
 ```
 
-> ⚠️ *Note: Don't forget to insert your token in the command.*
+**With your own Kafka**, add `--set defaultLocalKafka.enabled=false`. Without it, the console offers a "Default Local Kafka" connection that points to a Kafka that does not exist.
 
-<img width="1524" height="681" alt="image" src="https://github.com/user-attachments/assets/429fa9b8-e0ae-491d-ac03-6852baf11989" />
+- The services take about 5 minutes to become ready: each one waits 300 seconds before its first health check.
+- Then a job connects the console to the address of the API gateway and allows that origin in the gateway. Helm returns when the job ends.
+- The namespaces `oneconnect`, `kafka` and `datasynchub` are fixed: the services expect them.
 
-### Verify the deployment
+---
 
-First, verify that the pods are healthy. Execute the following command:
+## 7. Verify and log in
 
 ```bash
-# List all pods in the oneconnect namespace
-kubectl get pods -n oneconnect
-
-# For additional details (including restart count and current status)
-kubectl get pods -n oneconnect -w
+kubectl -n oneconnect get pods
+kubectl -n oneconnect get svc internal-frontend internal-apigateway
 ```
 
-You should see something like:
+| Check | With Kafka | With your own Kafka |
+|---|---|---|
+| Pods in `oneconnect` | All `Running`, and the jobs `Completed` | The same |
+| `kubectl -n kafka get pods` | Kafka, Schema Registry and AKHQ `Running` | No pods |
 
-<img width="922" height="342" alt="image" src="https://github.com/user-attachments/assets/80894d78-aef4-4bd4-9d20-098600e58067" />
+The `EXTERNAL-IP` of `internal-frontend` is the address of the console. On AWS it is a DNS name that ends in `elb.amazonaws.com`. Open it on port 5050:
 
-### Verify the services and get the external IP
+```
+http://<EXTERNAL-IP of internal-frontend>:5050
+```
+
+### First use
+
+1. **Log in** with the default administrator account (see [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md)) and **change its password right away**.
+2. **Configure the email service** if you need emails: [Configuring the Email Service](../Using_the_Smart_Gateway/01-Configuring_Email_Service_SMTP.md).
+3. **Create your first SAP Link**, following [Creating SAP Links](../Using_the_Smart_Gateway/03-Creating_a_SAP_Link.md):
+   - **With Kafka:** choose the existing connection, **Default Local Kafka**.
+   - **With your own Kafka:** create a connection for Confluent Cloud or Confluent Platform. The Kafka credentials must be allowed to create topics. Confluent Cloud requires 3 replicas: set **Number of replicas** to 3.
+4. **Configure SAP** with the address of the SAP Link (an RFC destination of type G in transaction `SM59`). See the SAP side in the [Installation Requirements](../Installation_Requirements.md#5-on-the-sap-side).
+
+### AKHQ, the Kafka web UI
+
+Only with Kafka. AKHQ is internal, so open it through `kubectl`:
 
 ```bash
-# View all services
-kubectl get svc -n oneconnect
+kubectl -n kafka port-forward svc/akhq 18080:8080
 ```
 
-Look specifically for the ***`internal-frontend`*** service. You should see something like:
-
-<img width="922" height="189" alt="image" src="https://github.com/user-attachments/assets/cf93ecd8-a899-4c2b-9aed-68a8654b4154" />
-
-### Access the platform
-
-Once you have the `EXTERNAL-IP`, open it in your browser.
-
-*For example*, if the IP is `a33bd3f701d5e442abc9828d940699d7-289592184.us-east-2.elb.amazonaws.com`:
-http://a33bd3f701d5e442abc9828d940699d7-289592184.us-east-2.elb.amazonaws.com:5050
-
-<img width="922" height="708" alt="image" src="https://github.com/user-attachments/assets/6eb31cd3-5ea1-422e-a5f0-e4fadd8dbbda" />
-
-![Login screen](./img/11-login-screen.png)
+Then open `http://localhost:18080` and log in as `admin`, with the AKHQ password of [step 4](#4-prepare-the-secrets).
 
 ---
 
 ## Upgrade
 
-To update an existing deployment:
+Run `helm upgrade` with the same files and flags as the installation, and add the address of the API gateway. Without it, the console goes back to an internal address of the gateway during the upgrade.
 
 ```bash
-helm upgrade oneconnect . \
-  --namespace oneconnect \
-  --values values-aws.yaml \
-  --values secrets.local.yaml \
-  --set dockerHub.token=[Docker-token] \
-  --set networking.loadBalancer.type=external
+GATEWAY=$(kubectl -n oneconnect get svc internal-apigateway -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+helm upgrade oneconnect charts/oneconnect -n oneconnect \
+  -f charts/oneconnect/values-aws.yaml \
+  -f charts/oneconnect/secrets.local.yaml \
+  --set networking.loadBalancer.type=external \
+  --set-string 'networking.loadBalancer.annotations.service\.beta\.kubernetes\.io/aws-load-balancer-scheme=internet-facing' \
+  --set-string networking.loadBalancer.apigateway.externalIP="$GATEWAY" \
+  --timeout 20m
 ```
 
-> 📌 Always pass the same values files and flags you used at install, including `secrets.local.yaml`.
+- Keep any other option you used at install, such as `--set defaultLocalKafka.enabled=false`.
+- Do not use `--reuse-values` after a release ended as `failed`: Helm would take the values of the last release that succeeded.
+- More checks: [Troubleshooting: Upgrades](../../Troubleshooting/02-Deployment_and_Installation.md#8-upgrades).
 
 ---
 
 ## Uninstall
 
-```bash
-helm uninstall oneconnect --namespace oneconnect
-helm uninstall kafka-platform --namespace kafka
-helm uninstall strimzi-operator --namespace kafka
-```
-
-To also delete the namespaces:
+Uninstall OneConnect before you delete the cluster. Kubernetes creates load balancers and EBS volumes that Terraform does not know about: if they remain, they keep billing, and Terraform cannot delete the VPC.
 
 ```bash
-kubectl delete namespace oneconnect
-kubectl delete namespace kafka
-kubectl delete namespace datasynchub
+helm uninstall oneconnect -n oneconnect --wait --timeout 10m
+helm uninstall kafka-platform -n kafka --wait --timeout 10m
+helm uninstall strimzi-operator -n kafka --wait --timeout 5m
+kubectl delete svc -A --field-selector spec.type=LoadBalancer --wait=true
+kubectl delete ns oneconnect kafka datasynchub --ignore-not-found --wait=true
+kubectl get pv    # must be empty
 ```
+
+- With your own Kafka, `kafka-platform` and `strimzi-operator` do not exist: Helm reports it, and nothing else happens.
+- `helm uninstall oneconnect` leaves two things, and the two `kubectl delete` commands remove them: the `datasynchub` namespace, which the chart keeps on purpose, and the load balancer that the builder creates for each workspace.
+- Deleting the namespaces deletes their volumes, because the `gp3` StorageClass uses the `Delete` reclaim policy.
+
+Then delete the cluster with Terraform, as described in [Destroy](https://github.com/Onibex/oneconnect-deployment/blob/main/terraform/aws/README.md#destroy).
 
 ---
 
-> ℹ️ **NOTE:** These same steps are valid for the multi-cloud support functionality in ***EKS (AWS)*** or ***GKE (GCP)***.
+## Known limitations
+
+- **The SAP Link address is internal on EKS.** The builder creates the load balancer of each SAP Link, and on EKS it is internal. SAP reaches it through a private connection to the VPC: a VPN, a peering, a Transit Gateway or AWS Direct Connect.
+- **AKHQ is internal.** Open it with `kubectl port-forward` ([AKHQ](#akhq-the-kafka-web-ui)).
+- **The "Default Local Kafka" connection** is created by the chart for the company of the default administrator account:
+  - if the last workspace that uses it is deleted, the builder deletes the connection too, and it is back with the next `helm upgrade`;
+  - if it is deleted or edited in the console, the next `helm upgrade` creates it again with the values of the chart;
+  - if a Secret named `poc-onibex.com-default-local-kafka` was created outside Helm, `helm upgrade` fails with `invalid ownership metadata`. Delete that Secret before the upgrade, and the upgrade creates it again.
+- **With your own Kafka there is no AKHQ.** Each time the builder creates a Kafka Connect, it logs `Failed to register Connect in AKHQ config`. It does not affect anything else.
+
+For other problems, see [Troubleshooting: Deployment and Installation](../../Troubleshooting/02-Deployment_and_Installation.md).
+
+---
+
+## Google Cloud (GKE)
+
+The charts also include `values-gcp.yaml` for Google Kubernetes Engine. A dedicated guide is not published yet. For an installation on GKE, contact us at [contact@onibex.com](mailto:contact@onibex.com).
+
+---
+
+## Implementation and support
+
+**Go to production with the team that builds OneConnect.** Onibex provides implementation services and enterprise support. [Talk to an expert](mailto:contact@onibex.com).

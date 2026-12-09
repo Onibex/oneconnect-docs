@@ -22,7 +22,7 @@ Bring Your Own Cloud model: the Smart Gateway stack runs entirely inside the cus
 
 #### 3. [Installation Guide](./SmartGateway_Helm_Chart_Azure.md)
 
-Step-by-step installation into your own AKS cluster using **Helm** (the standard package manager for Kubernetes): connecting via Azure Cloud Shell, installing the Strimzi Kafka operator, deploying the Kafka stack, and installing OneConnect via Helm.
+Step-by-step installation on an AKS cluster in your own Azure subscription, with the public [oneconnect-deployment](https://github.com/Onibex/oneconnect-deployment) repository: preparing the cluster, installing Kafka with the Strimzi operator, and installing OneConnect with **Helm** (the standard package manager for Kubernetes). Before you start, check the [Installation Requirements](../Installation_Requirements.md).
 
 > ⚠️ You only need this guide if you chose **BYOC**. With **SaaS**, Onibex performs this deployment for you — skip straight to [Using the Smart Gateway](../Using_the_Smart_Gateway/).
 
@@ -31,12 +31,13 @@ Step-by-step installation into your own AKS cluster using **Helm** (the standard
 ## 🚀 Recommended Reading Path
 
 1. Read **SaaS** and **BYOC Architecture** to decide which hosting and network model fits your customer's requirements.
-2. **If you chose BYOC:** follow the **[Installation Guide](./SmartGateway_Helm_Chart_Azure.md)** to perform the actual installation on AKS.
+2. **If you chose BYOC:** check the **[Installation Requirements](../Installation_Requirements.md)**, then follow the **[Installation Guide](./SmartGateway_Helm_Chart_Azure.md)** to perform the actual installation on AKS.
 3. Once deployed, continue to [Using the Smart Gateway](../Using_the_Smart_Gateway/) to configure users, SAP Links, and connectors.
 
 ---
 
 ## 🔗 External Resources
 
+- [Installation Requirements](../Installation_Requirements.md) — decisions, Azure roles and quotas, network ports and the SAP side, before you install.
 - [Minimum Requirements](../Minimum_Requirements.md) — AKS sizing reference for a Proof of Concept.
 - [Using the Smart Gateway](../Using_the_Smart_Gateway/) — day-to-day operation guide, once deployed.
