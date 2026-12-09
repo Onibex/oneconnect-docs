@@ -18,16 +18,16 @@ The full pipeline runs end to end in real time, propagating every INSERT, UPDATE
 
 ---
 
-## Component 1: OneConnect Data Market
+## Component 1: OneConnect Data Marketplace
 
 A catalog of **150+ pre-packaged SAP Data Products** structured like a "digital supermarket".
 
-The Data Market provides:
+The Data Marketplace provides:
 
 - **Foundational Data Products:** SAP transactional documents and master data, such as Customer, Sales Order, Delivery, Invoice, and Product.
 - **Business Data Products:** Composed of multiple Foundational Data Products enriched with business logic, such as Real-Time Supply and Demand Inventory Situation.
 
-For full details, see the [Data Market manual](./03-Onibex_Marketplace.md).
+For full details, see the [Data Marketplace manual](./03-Onibex_Marketplace.md).
 
 ---
 
