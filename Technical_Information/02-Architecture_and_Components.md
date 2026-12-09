@@ -9,7 +9,7 @@ OneConnect is composed of **three integrated components** that work together to 
 The data journey through OneConnect follows this path:
 
 1. **Source:** SAP S/4HANA, SAP ECC, or SAP BW.
-2. **Extraction and Modeling:** One Connect Connector for SAP, composed of the **SAP Data Modeler** (low-code / no-code modeling inside SAP) and the **Smart Gateway** (Kubernetes-based engine that translates data into Kafka topics).
+2. **Extraction and Modeling:** OneConnect Connector for SAP, composed of the **SAP Data Modeler** (low-code / no-code modeling inside SAP) and the **Smart Gateway** (Kubernetes-based engine that translates data into Kafka topics).
 3. **Streaming:** Apache Kafka cluster with Confluent Schema Registry, where data is serialized in Avro format.
 4. **Delivery:** Premium Kafka Connectors push the data into the target cloud platform.
 5. **Destination:** Databricks, Snowflake, or ClickHouse.
@@ -18,7 +18,7 @@ The full pipeline runs end to end in real time, propagating every INSERT, UPDATE
 
 ---
 
-## Component 1: One Connect Data Market
+## Component 1: OneConnect Data Market
 
 A catalog of **150+ pre-packaged SAP Data Products** structured like a "digital supermarket".
 
@@ -31,7 +31,7 @@ For full details, see the [Data Market manual](./03-Onibex_Marketplace.md).
 
 ---
 
-## Component 2: One Connect Connector for SAP
+## Component 2: OneConnect Connector for SAP
 
 The **only technology SAP-verified** to extract real-time data and metadata. Available in the **SAP Store**, ensuring compliance with SAP standards for security, scalability, and licensing.
 
@@ -73,7 +73,7 @@ For full details on the Smart Gateway, refer to the [Smart_Gateway folder](../Sm
 
 ---
 
-## Component 3: One Connect Premium Kafka Connectors
+## Component 3: OneConnect Premium Kafka Connectors
 
 A suite of **Confluent Gold-Verified Kafka Connectors** that deliver SAP data securely and reliably into modern data platforms.
 

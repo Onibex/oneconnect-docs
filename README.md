@@ -22,7 +22,7 @@ Phase 1: Model  →  Phase 2: Activate  →  Phase 3: Connect
 <img width="1280" height="720" alt="data-modeler-add-table" src="https://github.com/user-attachments/assets/ba896b51-abaf-4d0f-8eed-90aa533b6e3f" />
 
 
-It also supports the extension of any of the **150+ pre-packaged Foundational Data Products** available in the **One Connect Data Market**, as well as the creation of fully custom entities tailored to your business needs.
+It also supports the extension of any of the **150+ pre-packaged Foundational Data Products** available in the **OneConnect Data Market**, as well as the creation of fully custom entities tailored to your business needs.
 
 📖 Explore the [SAP Data Modeler documentation](./SAP_Data_Modeler) to learn how to install, configure, and operate it.
 

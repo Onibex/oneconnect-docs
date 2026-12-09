@@ -1,6 +1,6 @@
-# Installation Guide — SmartGateway Helm Chart (Azure AKS, BYOC)
+# Installation Guide — Smart Gateway Helm Chart (Azure AKS, BYOC)
 
-This Helm Chart deploys SmartGateway on Kubernetes (microservices + MariaDB + required configuration).
+This Helm Chart deploys Smart Gateway on Kubernetes (microservices + MariaDB + required configuration).
 
 
 Optimized for:

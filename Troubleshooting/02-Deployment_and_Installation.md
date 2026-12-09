@@ -2,7 +2,7 @@
 
 Failures that happen while installing or upgrading the Helm chart, or that prevent pods from reaching `Running`.
 
-Applies to the SmartGateway Helm chart on EKS, AKS, and GKE. For SAP BTP / Kyma, see the [BTP deployment troubleshooting](../Smart_Gateway/BTP/SmartGateway_BTP_Kyma_Deployment.md#troubleshooting) — Cloud Connector and Istio issues are covered there. For the installation steps themselves, see the [AWS](../Smart_Gateway/AWS/SmartGateway_Helm_Chart_AWS.md) and [Azure](../Smart_Gateway/Azure/SmartGateway_Helm_Chart_Azure.md) guides.
+Applies to the Smart Gateway Helm chart on EKS, AKS, and GKE. For SAP BTP / Kyma, see the [BTP deployment troubleshooting](../Smart_Gateway/BTP/SmartGateway_BTP_Kyma_Deployment.md#troubleshooting) — Cloud Connector and Istio issues are covered there. For the installation steps themselves, see the [AWS](../Smart_Gateway/AWS/SmartGateway_Helm_Chart_AWS.md) and [Azure](../Smart_Gateway/Azure/SmartGateway_Helm_Chart_Azure.md) guides.
 
 ---
 

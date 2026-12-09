@@ -1,6 +1,6 @@
-# Installation Guide — SmartGateway Helm Chart (AWS EKS, BYOC)
+# Installation Guide — Smart Gateway Helm Chart (AWS EKS, BYOC)
 
-This Helm Chart deploys SmartGateway on Kubernetes (microservices + MariaDB + required configuration).
+This Helm Chart deploys Smart Gateway on Kubernetes (microservices + MariaDB + required configuration).
 
 Optimized for:
 

@@ -140,7 +140,7 @@ The Producer, Consumer, and Kafka Connect are **created per SAP Link** by the Bu
 - [Generating a SAP OTel Bridge Endpoint](../Smart_Gateway/Using_the_Smart_Gateway/08-Generating_SAP_OTel_Bridge_Endpoint.md) — surfacing SAP-side errors in the same panel.
 - [Endpoint Customization (SM59)](../SAP_Data_Modeler/Data_Modeler_Manuals/15-Endpoint_Customization_SM59.md) — configuring the RFC destination and choosing the synchronous endpoint.
 - [Reprocessing Records](../SAP_Data_Modeler/Data_Modeler_Manuals/12-Reprocessing_Records.md) — re-sending data from the SAP side.
-- [SmartGateway BTP/Kyma Deployment](../Smart_Gateway/BTP/SmartGateway_BTP_Kyma_Deployment.md#troubleshooting) — Kyma/Cloud Connector specific troubleshooting.
+- [Smart Gateway BTP/Kyma Deployment](../Smart_Gateway/BTP/SmartGateway_BTP_Kyma_Deployment.md#troubleshooting) — Kyma/Cloud Connector specific troubleshooting.
 - [OneConnect FAQ](../Technical_Information/06-OneConnect_FAQ.md) — product capabilities and limits.
 
 ---

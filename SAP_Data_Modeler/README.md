@@ -1,8 +1,8 @@
 # Introduction
 
-The **Onibex One Connect SAP Data Modeler** is a **low-code / no-code** tool designed to model SAP Entities (Foundational Data Products) by connecting SAP tables and CDS Views through Inner or Left Outer Joins, without requiring ABAP development or custom coding.
+The **Onibex OneConnect SAP Data Modeler** is a **low-code / no-code** tool designed to model SAP Entities (Foundational Data Products) by connecting SAP tables and CDS Views through Inner or Left Outer Joins, without requiring ABAP development or custom coding.
 
-As a core component of the One Connect Connector for SAP, the Data Modeler pushes data and metadata to the Smart Gateway in either **batch** or **real-time** mode, leveraging SAP standard mechanisms such as **BOR**, **RAP**, **BTE**, and **PPF**. It supports the extension of any of the 150+ pre-packaged Foundational Data Products available in the One Connect Data Market, as well as the creation of fully custom entities tailored to specific business requirements.
+As a core component of the OneConnect Connector for SAP, the Data Modeler pushes data and metadata to the Smart Gateway in either **batch** or **real-time** mode, leveraging SAP standard mechanisms such as **BOR**, **RAP**, **BTE**, and **PPF**. It supports the extension of any of the 150+ pre-packaged Foundational Data Products available in the OneConnect Data Market, as well as the creation of fully custom entities tailored to specific business requirements.
 
 The table below outlines key features of the **SAP Data Modeler**, showcasing out-of-the-box functionalities that support entity modeling, real-time replication, and seamless integration with SAP environments (ECC, S/4HANA, and BW).
 
@@ -22,12 +22,12 @@ The table below outlines key features of the **SAP Data Modeler**, showcasing ou
 | 12 | Batch Mode Replication | Supports batch extraction for initial loads, historical synchronization, or scheduled refreshes when real-time streaming is not required. |
 | 13 | Real-Time Inserts, Updates, and Deletes | Ensures every connected downstream system reflects the most accurate SAP information by propagating all data changes (**INSERT**, **UPDATE**, **DELETE**) in real time. |
 | 14 | Metadata Propagation | Automatically extracts and propagates SAP metadata to the Smart Gateway, where it is translated into Kafka schemas and serialized in **Avro** format. |
-| 15 | Send Data from Standard and Custom BW Extractors | Activate a unique tool that retrieves data created by **Standard and Custom BW Extractors** and sends it to One Connect. |
+| 15 | Send Data from Standard and Custom BW Extractors | Activate a unique tool that retrieves data created by **Standard and Custom BW Extractors** and sends it to OneConnect. |
 | 16 | Inbound Document Creation in SAP | Built-in interfaces and APIs enable the creation of documents inside SAP from external systems such as **Salesforce**, **VTEX**, and others. |
-| 17 | Easy Configuration with Central Transaction | A single, central SAP transaction manages all One Connect customization and execution processes, allowing users to install, configure, and execute One Connect functions from one convenient location. |
+| 17 | Easy Configuration with Central Transaction | A single, central SAP transaction manages all OneConnect customization and execution processes, allowing users to install, configure, and execute OneConnect functions from one convenient location. |
 | 18 | Friendly Log Extraction | Based on the SAP Log concept, the tool provides a user-friendly log within SAP to validate the data extraction and sending procedures. |
 | 19 | Prepackaged SAP Data Operational Model | The prepackaged SAP data model covers more than **100 SAP business processes**, addressing a wide range of tables to ensure thorough and efficient implementation. |
-| 20 | Extension of Pre-Packaged Data Products | Extend any of the **150+ pre-packaged Foundational Data Products** from the One Connect Data Market by adding custom tables, CDS Views, and fields, without coding. |
+| 20 | Extension of Pre-Packaged Data Products | Extend any of the **150+ pre-packaged Foundational Data Products** from the OneConnect Data Market by adding custom tables, CDS Views, and fields, without coding. |
 | 21 | Rapid Installation for Proof of Concept | The prepackaged installation for a proof of concept can be completed in approximately **10 hours**, allowing users to test the tool on their premises within a couple of business days. |
 | 22 | SAP-Verified Integration | The only SAP-verified technology for extracting real-time data and metadata, available in the **SAP Store** and compliant with SAP standards for security, scalability, and licensing. |
 

@@ -33,9 +33,9 @@ For advanced use cases (e.g., sending custom Z tables programmatically), Onibex 
 
 OneConnect consists of three components:
 
-1. **One Connect Data marketplace:** Catalog of 150+ pre-packaged SAP Data Products.
-2. **One Connect Connector for SAP:** Composed of the SAP Data Modeler and the Smart Gateway.
-3. **One Connect Premium Kafka Connectors:** Confluent Gold-Verified connectors to Databricks, Snowflake, and ClickHouse.
+1. **OneConnect Data marketplace:** Catalog of 150+ pre-packaged SAP Data Products.
+2. **OneConnect Connector for SAP:** Composed of the SAP Data Modeler and the Smart Gateway.
+3. **OneConnect Premium Kafka Connectors:** Confluent Gold-Verified connectors to Databricks, Snowflake, and ClickHouse.
 
 See the [Architecture and Components manual](./02-architecture_and_components.md) for the full picture.
 
