@@ -78,13 +78,11 @@ The Databricks connector can authenticate to Databricks with an **OAuth 2.0** ac
 
 ### Other Onibex Connectors
 
-These Onibex connectors do not carry a Confluent verification badge.
+This Onibex connector does not carry a Confluent verification badge.
 
-<!-- D-05 PENDING (decided at the checkpoint, before any push): keep or remove the PostgreSQL Stored Procedure row. Remove this comment either way. -->
 | Destination | Connector Class | Notes |
 |---|---|---|
 | **DB2** | `com.onibex.connect.db2.jdbc.Db2SinkConnector` | Requires the IBM DB2 JDBC driver, which is not included and must be provided by the user. |
-| **PostgreSQL Stored Procedure** | `com.connector.postgresql.connector.PostgresqlStoredProcedureSourceConnector` | Source connector: reads PostgreSQL change events and orchestrates the execution of stored procedures. |
 
 ### Third-Party Connectors
 
