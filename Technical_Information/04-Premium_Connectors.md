@@ -1,130 +1,127 @@
 # OneConnect Premium Kafka Connectors
- 
+
 ## What Are the Premium Kafka Connectors?
- 
-The **OneConnect Premium Kafka Connectors** are a suite of **Confluent Gold Verified Kafka Connectors** that deliver SAP data securely and reliably from Kafka into modern enterprise data platforms.
- 
-These connectors complete the OneConnect data flow. After data is extracted from SAP by the Data Modeler and translated by the Smart Gateway into Avro serialized Kafka topics, the Premium Kafka Connectors deliver that data into the target platform with full schema governance and idempotent writes.
- 
-Each connector is engineered for enterprise grade reliability, security, and performance, with cloud agnostic architecture and full schema governance.
- 
----
- 
-## Supported Destinations
- 
-OneConnect currently ships **15 Premium Kafka Connectors**, covering data lakehouses, cloud warehouses, relational databases, object storage, and generic protocols.
- 
-| Destination | Connector Class | Type | Primary Use Case |
-|---|---|---|---|
-| **Snowflake** | OnibexSnowflakeSinkConnector | Sink | Cloud data warehouse, business intelligence, enterprise reporting. |
-| **Databricks** | OnibexDataLakeSinkConnector | Sink | Data lakehouse, AI/ML workloads, advanced analytics, GenAI initiatives. |
-| **SAP HANA** | OnibexHanaSinkConnector | Sink | Real time replication into SAP HANA for hybrid SAP landscapes. |
-| **ClickHouse** | Contact Onibex for connector class | Sink | Real time OLAP, operational dashboards, high throughput analytics. |
-| **SQL Server** | JdbcSinkConnector | Sink | Relational reporting and integration with existing SQL Server estates. |
-| **PostgreSQL** | JdbcSinkConnector | Sink | Relational reporting and general purpose PostgreSQL integration. |
-| **Presto** | JdbcSinkConnector | Sink | Federated SQL analytics across distributed data sources. |
-| **DB2** | Db2SinkConnector | Sink | Integration with IBM DB2 estates. |
-| **BigQuery** | BigQuerySinkConnector | Sink | Google Cloud data warehouse and analytics. |
-| **Amazon S3** | S3SinkConnector | Sink | Object storage, data lake landing zone, archival. |
-| **Google Cloud Storage** | GcsSinkConnector | Sink | Object storage and data lake landing zone on GCP. |
-| **HTTP** | HttpSinkConnector | Sink | Generic delivery to any HTTP or REST endpoint. |
-| **Microsoft Fabric** | KustoSinkConnector | Sink | Real time analytics in Microsoft Fabric via Kusto. |
-| **Iceberg** | IcebergSinkConnector | Sink | Open table format for lakehouse architectures. |
-| **PostgreSQL Stored Procedure** | PostgresqlStoredProcedureSourceConnector | Source | Trigger PostgreSQL stored procedures from Kafka events. |
- 
-> ℹ️ All connectors are production ready and available for use today. None are currently in a beta or preview state.
- <img width="1013" height="451" alt="image" src="https://github.com/user-attachments/assets/56aada22-1d06-41fe-941d-2a1d08d31d72" />
+
+The **OneConnect Premium Kafka Connectors** are the three Onibex sink connectors that carry the **Verified Gold** badge on [Confluent Hub](https://www.confluent.io/hub/): **Snowflake**, **Databricks**, and **ClickHouse**. They deliver SAP data from Kafka topics into these platforms in real time.
+
+These connectors complete the OneConnect data flow. After the SAP Data Modeler extracts data from SAP and the Smart Gateway translates it into Avro-serialized Kafka topics, a sink connector running in Kafka Connect writes that data into the target platform.
+
+OneConnect can also deliver data to other destinations, with another Onibex connector and with connectors from other vendors. See [Other Destinations](#other-destinations).
 
 ---
- 
+
+## Premium Kafka Connectors
+
+| Destination | Connector Class | Confluent Hub | Primary Use Case |
+|---|---|---|---|
+| **Snowflake** | `com.onibex.connect.datalake.jdbc.OnibexSnowflakeSinkConnector` | [Onibex Snowflake Sink Connector](https://www.confluent.io/hub/onibex/snowflake-sink-connector) | Cloud data warehouse, business intelligence, enterprise reporting. |
+| **Databricks** | `com.onibex.connect.databricks.jdbc.OnibexDataLakeSinkConnector` | [Onibex Databricks Sink Connector](https://www.confluent.io/hub/onibex/onibex-databricks-sink-connector) | Data lakehouse, AI/ML workloads, advanced analytics. |
+| **ClickHouse** | `io.confluent.connect.jdbc.JdbcSinkConnector` | [Onibex ClickHouse Sink Connector](https://www.confluent.io/hub/onibex/clickhouse-sink-connector) | Real-time OLAP, operational dashboards, high-throughput analytics. |
+
+> ℹ️ ClickHouse uses the JDBC sink connector class from the JDBC connector package that Onibex ships with OneConnect. That package includes the ClickHouse JDBC driver and the Onibex ClickHouse dialect.
+
+### Confluent Verified Gold
+
+Confluent Hub is Confluent's marketplace for Kafka connectors. Each of the three Premium Kafka Connectors carries the **Verified Gold** badge there: you can check it on the connector's Confluent Hub page, linked in the table above.
+
+---
+
 ## Key Features
- 
-### Cloud Agnostic Architecture
- 
-The connectors run on any Kubernetes compatible cloud (AWS, Azure, GCP, SAP BTP), ensuring no vendor lock in and full portability between cloud providers.
- 
-### Table and Column Auto Creation and Evolution
- 
-When new tables or columns appear in the source SAP system, the connectors automatically:
- 
-- Create the corresponding target tables in the destination platform.
-- Add new columns to existing tables.
-- Evolve schemas while maintaining backward compatibility.
-> ℹ️ This eliminates manual DDL maintenance when SAP entities are extended.
- 
-### Full Support for INSERT, UPDATE, and UPSERT
- 
-Unlike many batch based connectors that only append records, the Premium Kafka Connectors natively support:
- 
+
+The manual of each Premium Kafka Connector documents these features:
+
+| Feature | Snowflake | Databricks | ClickHouse |
+|---|---|---|---|
+| **Table and column auto-creation** | ✅ | ✅ | ✅ |
+| **Schema evolution** | ✅ | ✅ | ✅ |
+| **INSERT, UPSERT, and DELETE** | ✅ | ✅ | ✅ |
+| **Idempotent writes** | ✅ | ✅ | ✅ |
+| **Confluent Schema Registry (Avro)** | ✅ | ✅ | ✅ |
+| **OAuth 2.0 authentication** | | ✅ | |
+
+### Table and Column Auto-Creation and Evolution
+
+With `auto.create` and `auto.evolve` enabled, the connectors:
+
+- Create missing tables in the destination, named after the Kafka topics.
+- Add new columns to existing tables when the record schema evolves.
+
+> ℹ️ This reduces manual DDL maintenance when SAP entities are extended. Auto-created tables do not include partitioning or primary key clauses: if you need them, add them with `ALTER TABLE`.
+
+### INSERT, UPSERT, and DELETE
+
+Instead of only appending records, the Premium Kafka Connectors support:
+
 | Operation | Behavior |
 |---|---|
-| **INSERT** | New records are appended to the target table. |
-| **UPDATE** | Existing records are updated in place. |
-| **DELETE** | Records flagged for deletion are removed from the target. |
-| **UPSERT** | Insert or update based on primary key matching. |
- 
-This ensures the downstream platform always reflects the true current state of SAP data, not a historical accumulation.
- 
-### Idempotent Writes for Data Consistency
- 
-The connectors guarantee **idempotent writes**: if the same Kafka message is delivered multiple times (for example, after a retry or recovery), the result in the destination is identical to a single delivery.
- 
-> ✅ This eliminates duplicate records during connector restarts, network blips, or partition rebalancing.
- 
+| **INSERT** | New records are appended to the target table. This is the default mode. |
+| **UPSERT** | A new row is added, or the existing row is updated when its primary key already exists. |
+| **DELETE** | A record with a null value deletes the matching row, when `delete.enabled` is on and the primary key comes from the record key. |
+
+With UPSERT and DELETE, the destination reflects the current state of the SAP data instead of an append-only history.
+
+### Idempotent Writes
+
+In UPSERT mode, writes are **idempotent**: if the same Kafka message is delivered more than once (for example, after a retry or a restart), the result in the destination is the same as a single delivery.
+
 ### Schema Registry Integration
- 
-All connectors integrate natively with the **Confluent Schema Registry**, providing:
- 
-- Strong schema enforcement at write time.
-- Automatic schema evolution tracking.
-- Decoupled producer and consumer schemas with backward and forward compatibility.
-### OAuth Based Security
- 
-Authentication uses **OAuth 2.0**, providing:
- 
-- Token based authentication with automatic refresh.
-- Integration with enterprise identity providers.
-- No hard coded credentials in connector configurations.
+
+The connectors read Avro keys and values through the **Confluent Schema Registry**, where the Smart Gateway registers the schemas of your SAP entities. The Schema Registry is also what drives table auto-creation and schema evolution.
+
+### OAuth 2.0 Authentication (Databricks)
+
+The Databricks connector can authenticate to Databricks with an **OAuth 2.0** access token.
+
 ---
- 
-## Confluent Gold Verification
- 
-The Confluent Gold Verified status is awarded by Confluent (the company that maintains Apache Kafka) only to connectors that pass rigorous testing for:
- 
-- Functional correctness across all CDC operations.
-- Performance under high throughput loads.
-- Reliability during failure scenarios.
-- Compliance with Kafka Connect best practices.
-- Documentation and support readiness.
-**All 15 OneConnect Premium Connectors carry Confluent Gold Verified status**, meaning enterprises can deploy any of them with the same confidence as any first party Confluent integration.
- 
+
+## Other Destinations
+
+### Other Onibex Connectors
+
+These Onibex connectors do not carry a Confluent verification badge.
+
+<!-- D-05 PENDING (decided at the checkpoint, before any push): keep or remove the PostgreSQL Stored Procedure row. Remove this comment either way. -->
+| Destination | Connector Class | Notes |
+|---|---|---|
+| **DB2** | `com.onibex.connect.db2.jdbc.Db2SinkConnector` | Requires the IBM DB2 JDBC driver, which is not included and must be provided by the user. |
+| **PostgreSQL Stored Procedure** | `com.connector.postgresql.connector.PostgresqlStoredProcedureSourceConnector` | Source connector: reads PostgreSQL change events and orchestrates the execution of stored procedures. |
+
+### Third-Party Connectors
+
+OneConnect can also deliver data to these destinations with connectors built and maintained by other vendors. Their features, documentation, and licenses are those of each vendor.
+
+| Destination | Connector Class | Author |
+|---|---|---|
+| **SQL Server**, **PostgreSQL**, **Presto** | `io.confluent.connect.jdbc.JdbcSinkConnector` (JDBC Sink, which includes these drivers) | Confluent |
+| **Amazon S3** | `io.confluent.connect.s3.S3SinkConnector` | Confluent |
+| **BigQuery** | `com.wepay.kafka.connect.bigquery.BigQuerySinkConnector` | WePay |
+| **Google Cloud Storage** | `io.aiven.kafka.connect.gcs.GcsSinkConnector` | Aiven |
+| **HTTP** | `io.aiven.kafka.connect.http.HttpSinkConnector` | Aiven |
+| **Microsoft Fabric** | `com.microsoft.azure.kusto.kafka.connect.sink.KustoSinkConnector` (Azure Data Explorer, Kusto) | Microsoft |
+| **Iceberg** | `org.apache.iceberg.connect.IcebergSinkConnector` | Apache Iceberg |
+
 ---
- 
-## Connector Comparison
- 
-| Feature | All 15 Connectors |
-|---|---|
-| **Auto table creation** | ✅ |
-| **Auto schema evolution** | ✅ |
-| **INSERT / UPDATE / DELETE** | ✅ |
-| **Idempotent writes** | ✅ |
-| **Confluent Gold verified** | ✅ |
-| **Schema Registry support** | ✅ |
-| **OAuth security** | ✅ |
- 
----
- 
+
 ## Why This Matters
- 
-Traditional SAP to cloud integrations often fall short in one or more areas. The table below shows how OneConnect closes those gaps.
- 
-| Common Limitation | How OneConnect Solves It |
+
+Traditional SAP to cloud integrations often fall short in one or more areas. The table below shows how the Premium Kafka Connectors close those gaps.
+
+| Common Limitation | How the Premium Kafka Connectors Solve It |
 |---|---|
-| Append only architecture loses update/delete semantics | Native CDC support (INSERT, UPDATE, DELETE) |
-| Manual schema migrations break pipelines | Automatic schema evolution |
-| Duplicates after retries | Idempotent writes guarantee correctness |
-| Vendor lock in to a specific cloud | Cloud agnostic Kubernetes deployment |
-| Credentials stored in plaintext configs | OAuth based authentication |
-| Limited destination coverage | 15 Gold Verified connectors across warehouses, lakehouses, databases, and object storage |
- 
-The Premium Kafka Connectors provide a production ready bridge between SAP and the modern cloud data stack, with a destination for nearly every enterprise data platform.
+| Append-only architecture loses update and delete semantics | INSERT, UPSERT, and DELETE support |
+| Manual schema migrations break pipelines | Table auto-creation and schema evolution |
+| Duplicates after retries | Idempotent writes in UPSERT mode |
+
+Together with the Smart Gateway, they give your SAP data a real-time path into Snowflake, Databricks, and ClickHouse.
+
+---
+
+## Implementation and Support
+
+OneConnect is free to download and evaluate. When you are ready for production, the team that builds it can help:
+
+- **Implementation:** architecture, deployment on your cloud, and SAP and connector setup.
+- **Enterprise support:** direct access to the engineers behind the product.
+- **Enablement:** training and best practices for your SAP and data teams.
+
+**Talk to an expert:** [contact@onibex.com](mailto:contact@onibex.com)

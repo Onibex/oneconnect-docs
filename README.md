@@ -151,6 +151,18 @@ All documents are in Markdown (`.md`) format and render directly on GitHub. No d
 
 ---
 
+## Implementation and Support
+
+OneConnect is free to download and evaluate. When you are ready for production, the team that builds it can help:
+
+- **Implementation:** architecture, deployment on your cloud, and SAP and connector setup.
+- **Enterprise support:** direct access to the engineers behind the product.
+- **Enablement:** training and best practices for your SAP and data teams.
+
+**Talk to an expert:** [contact@onibex.com](mailto:contact@onibex.com)
+
+---
+
 ## Related Solutions
 
 OneConnect is part of the broader Onibex ecosystem. Learn more about our other products:

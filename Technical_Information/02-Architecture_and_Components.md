@@ -85,7 +85,7 @@ Supported destinations:
 | **Snowflake** | Cloud data warehouse, BI, analytics. |
 | **ClickHouse** | Real-time OLAP, operational analytics. |
 
-For full details, see the [Premium Kafka Connectors manual](./04-Premium_connectors.md).
+For full details, see the [Premium Kafka Connectors manual](./04-Premium_Connectors.md).
 
 ---
 
