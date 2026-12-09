@@ -2,7 +2,7 @@
 
 ## What is the Data Marketplaceplace?
 
-The **One Connect Data Marketplace** is a catalog of **150+ pre-packaged SAP Data Products** structured like a "digital superMarketplace". It eliminates the need to build SAP data extractions from scratch by providing ready-to-use, SAP-verified Data Products that cover the most common business processes.
+The **OneConnect Data Marketplace** is a catalog of **150+ pre-packaged SAP Data Products** structured like a "digital superMarketplace". It eliminates the need to build SAP data extractions from scratch by providing ready-to-use, SAP-verified Data Products that cover the most common business processes.
 
 The Data Marketplace accelerates time-to-value: instead of spending months building integrations, enterprises can pick the Data Products they need from the catalog and have them streaming into Kafka and downstream platforms within hours.
 

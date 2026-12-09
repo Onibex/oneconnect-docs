@@ -1,4 +1,4 @@
-# Installation Guide — SmartGateway Helm Chart (SAP BTP Kyma, Cloud Connector)
+# Installation Guide — Smart Gateway Helm Chart (SAP BTP Kyma, Cloud Connector)
 
 ## Overview
 

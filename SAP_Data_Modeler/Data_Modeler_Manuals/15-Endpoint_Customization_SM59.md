@@ -50,7 +50,7 @@ Fill in the following values on the **Technical Settings** tab:
 
 | Field | Description |
 |---|---|
-| **Descriptions** *(optional)* | `Onibex One Connect` |
+| **Descriptions** *(optional)* | `Onibex OneConnect` |
 | **Host** | IP address of the server where data is sent from SAP. |
 | **Port** | Port number used to connect with the host. |
 | **Path Prefix** | The path where the web/app is located. |

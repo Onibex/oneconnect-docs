@@ -29,7 +29,7 @@ Once the Smart Gateway is deployed and reachable, this is where you configure it
 
 ## Introduction
 
-The **Onibex One Connect Smart Gateway** is the integration engine of the One Connect suite, built on **Kubernetes** for cloud-native scalability and portability. It receives data and metadata from the SAP Data Modeler and translates them into **Kafka schemas and topics**, serializing the payloads in **Avro** format for downstream consumption.
+The **Onibex OneConnect Smart Gateway** is the integration engine of the OneConnect suite, built on **Kubernetes** for cloud-native scalability and portability. It receives data and metadata from the SAP Data Modeler and translates them into **Kafka schemas and topics**, serializing the payloads in **Avro** format for downstream consumption.
 
 The Smart Gateway is deployable across all major cloud platforms (**AWS EKS**, **Azure AKS**, **Google Cloud GKE**, and **SAP BTP**), and provides a complete web-based control panel for monitoring, administration, and observability of all connected SAP systems and Kafka topics.
 
@@ -52,4 +52,4 @@ The table below outlines key features of the **Smart Gateway**, showcasing out-o
 | 13 | Data Refresh | Data is automatically updated every **10 seconds** to reflect new incoming information from the connected SAP systems. |
 | 14 | Data SyncHub | Visualize the consumption of each connector and the number of active data assets per month, enabling capacity planning and usage tracking. |
 | 15 | Real-Time Inserts, Updates, and Deletes | Propagates all SAP data changes (**INSERT**, **UPDATE**, **DELETE**) downstream in real time, eliminating the reconciliation issues typical of batch-based integrations. |
-| 16 | Compatibility with Premium Kafka Connectors | Works natively with the **One Connect Premium Kafka Connectors** (Confluent-Gold Verified) to deliver data into **Databricks**, **Snowflake**, and **ClickHouse**. |
+| 16 | Compatibility with Premium Kafka Connectors | Works natively with the **OneConnect Premium Kafka Connectors** (Confluent-Gold Verified) to deliver data into **Databricks**, **Snowflake**, and **ClickHouse**. |
