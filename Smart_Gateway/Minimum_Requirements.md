@@ -3,6 +3,8 @@
 This manual defines the **minimum infrastructure requirements** to deploy a Proof of Concept (POC) on managed Kubernetes across the major cloud providers, including SAP Business Technology Platform (BTP).
  
 The POC is designed to validate OneConnect functionality with a compact, cost efficient Kubernetes cluster. For production deployments, refer to the corresponding cloud specific deployment guides.
+
+For the decisions, permissions, quotas and network ports needed before installing on AWS or Azure, see [Installation Requirements](./Installation_Requirements.md).
  
 > ⚠️ **Disclaimer:** The specifications in this manual reflect a **small** instance size, sufficient for a Proof of Concept only. In production environments, instance size may vary depending on the volume of data to be processed.
  
