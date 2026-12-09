@@ -61,7 +61,7 @@ If you run into an issue while deploying or activating the Smart Gateway, check 
 
 
 
-Onibex offers **Premium Kafka Connectors** that are **Confluent Gold-Verified**, supporting automatic schema evolution, full CDC (INSERT/UPDATE/DELETE), idempotent writes, and OAuth-based security.
+Onibex offers **Premium Kafka Connectors** that are **Confluent Gold-Verified**, supporting automatic schema evolution, full CDC (INSERT/UPDATE/DELETE), and idempotent writes.
 
 📖 Learn more in the [Premium Connectors documentation](./Technical_Information/04-Premium_Connectors.md).
 
