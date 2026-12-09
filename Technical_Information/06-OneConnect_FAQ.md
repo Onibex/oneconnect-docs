@@ -159,7 +159,7 @@ This eliminates manual DDL maintenance.
 
 - **SAP to Smart Gateway:** HTTP RFC connection (Type G) configured in SAP transaction `SM59`, with optional TLS encryption.
 - **Smart Gateway to Kafka:** Internal Kubernetes networking with mutual TLS.
-- **Kafka to Downstream Platforms:** OAuth 2.0 with automatic token refresh.
+- **Kafka to Downstream Platforms:** Each connector uses the authentication its destination supports, for example an OAuth 2.0 access token for Databricks.
 
 ### Does OneConnect preserve the SAP Clean Core?
 

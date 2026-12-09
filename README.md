@@ -61,7 +61,7 @@ If you run into an issue while deploying or activating the Smart Gateway, check 
 
 
 
-Onibex offers **Premium Kafka Connectors** that are **Confluent Gold-Verified**, supporting automatic schema evolution, full CDC (INSERT/UPDATE/DELETE), idempotent writes, and OAuth-based security.
+Onibex offers **Premium Kafka Connectors** that are **Confluent Gold-Verified**, supporting automatic schema evolution, full CDC (INSERT/UPDATE/DELETE), and idempotent writes.
 
 📖 Learn more in the [Premium Connectors documentation](./Technical_Information/04-Premium_Connectors.md).
 
@@ -148,6 +148,18 @@ Diagnostic guides organized by layer: deployment, authentication, Kafka connecti
 2. Use the **Reference Material** section above whenever you need general product information, ready-to-run business solutions, or help troubleshooting an issue.
 
 All documents are in Markdown (`.md`) format and render directly on GitHub. No downloads needed.
+
+---
+
+## Implementation and Support
+
+OneConnect is free to download and evaluate. When you are ready for production, the team that builds it can help:
+
+- **Implementation:** architecture, deployment on your cloud, and SAP and connector setup.
+- **Enterprise support:** direct access to the engineers behind the product.
+- **Enablement:** training and best practices for your SAP and data teams.
+
+**Talk to an expert:** [contact@onibex.com](mailto:contact@onibex.com)
 
 ---
 
