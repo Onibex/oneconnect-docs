@@ -37,7 +37,7 @@ Each Business Data Product delivered during the challenge includes:
 | Deliverable | Description |
 |---|---|
 | **SAP-Verified Components** | All OneConnect components installed and configured in your SAP system. |
-| **Pre-Packaged Data Products** | Out-of-the-box Foundational and Business Data Products from the Data Market. |
+| **Pre-Packaged Data Products** | Out-of-the-box Foundational and Business Data Products from the Data Marketplace. |
 | **Smart Gateway Deployment** | Kubernetes-based gateway deployed in your chosen cloud (AWS, Azure, GCP, or BTP). |
 | **Kafka Streaming Pipeline** | Apache Kafka + Schema Registry + Premium Kafka Connectors configured end to end. |
 | **Cloud Platform Integration** | Live data landing in Databricks or Snowflake, ready for analytics. |

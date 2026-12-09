@@ -22,7 +22,7 @@ Phase 1: Model  →  Phase 2: Activate  →  Phase 3: Connect
 <img width="1280" height="720" alt="data-modeler-add-table" src="https://github.com/user-attachments/assets/ba896b51-abaf-4d0f-8eed-90aa533b6e3f" />
 
 
-It also supports the extension of any of the **150+ pre-packaged Foundational Data Products** available in the **OneConnect Data Market**, as well as the creation of fully custom entities tailored to your business needs.
+It also supports the extension of any of the **150+ pre-packaged Foundational Data Products** available in the **OneConnect Data Marketplace**, as well as the creation of fully custom entities tailored to your business needs.
 
 📖 Explore the [SAP Data Modeler documentation](./SAP_Data_Modeler) to learn how to install, configure, and operate it.
 
@@ -123,7 +123,7 @@ Product-level documentation about OneConnect as a whole, useful for evaluators, 
 
 - **OneConnect Overview:** what OneConnect is, the problems it solves, and the value it delivers.
 - **Architecture and Components:** technical breakdown of the platform.
-- **Onibex Marketplace:** 150+ pre-packaged SAP Data Products, ready to deploy.
+- **Data Marketplace:** 150+ pre-packaged SAP Data Products, ready to deploy.
 - **Premium Connectors:** deep dive into the Confluent Gold-Verified connectors.
 - **The 15-Hour Business Value Challenge:** the zero-risk PoC offer.
 - **Frequently Asked Questions.**

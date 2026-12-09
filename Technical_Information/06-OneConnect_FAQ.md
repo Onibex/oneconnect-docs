@@ -33,7 +33,7 @@ For advanced use cases (e.g., sending custom Z tables programmatically), Onibex 
 
 OneConnect consists of three components:
 
-1. **OneConnect Data marketplace:** Catalog of 150+ pre-packaged SAP Data Products.
+1. **OneConnect Data Marketplace:** Catalog of 150+ pre-packaged SAP Data Products.
 2. **OneConnect Connector for SAP:** Composed of the SAP Data Modeler and the Smart Gateway.
 3. **OneConnect Premium Kafka Connectors:** Confluent Gold-Verified connectors to Databricks, Snowflake, and ClickHouse.
 
@@ -98,11 +98,11 @@ In batch mode, the refresh interval is configured by the customer (hourly, daily
 
 ---
 
-## Data marketplace
+## Data Marketplace
 
-### What is the Data marketplace?
+### What is the Data Marketplace?
 
-The Data marketplace is a catalog of **150+ pre-packaged SAP Data Products** covering Sales, Inventory, Production, Procurement, Finance, Controlling, Plant Maintenance, Warehouse Management, and Transportation Management. See the [Data marketplace manual](./03-data-marketplace.md).
+The Data Marketplace is a catalog of **150+ pre-packaged SAP Data Products** covering Sales, Inventory, Production, Procurement, Finance, Controlling, Plant Maintenance, Warehouse Management, and Transportation Management. See the [Data Marketplace manual](./03-Onibex_Marketplace.md).
 
 ### What is the difference between a Foundational and a Business Data Product?
 

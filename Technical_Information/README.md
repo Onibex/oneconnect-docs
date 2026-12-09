@@ -17,9 +17,9 @@ What OneConnect is, the problems it solves, and the three pillars of business va
 
 ### 2. [Architecture and Components](./02-Architecture_and_Components.md)
 
-A technical breakdown of the three components that make up OneConnect: the Onibex Marketplace, the Connector for SAP (Data Modeler + Smart Gateway), and the Premium Connectors. Includes data flow descriptions and the full technology stack.
+A technical breakdown of the three components that make up OneConnect: the Data Marketplace, the Connector for SAP (Data Modeler + Smart Gateway), and the Premium Connectors. Includes data flow descriptions and the full technology stack.
 
-### 3. [Onibex Marketplace](./03-Onibex_Marketplace.md)
+### 3. [Data Marketplace](./03-Onibex_Marketplace.md)
 
 A deep dive into the 150+ pre-packaged SAP Data Products. Covers the sections of the catalog (Sales, Inventory, Finance, etc.), the difference between Foundational and Business Data Products, and how to extend pre-packaged products with custom tables and CDS Views.
 
@@ -33,7 +33,7 @@ The zero-risk, hands-on initiative that delivers real-time SAP data into Databri
 
 ### 6. [OneConnect FAQ](./06-OneConnect_FAQ.md)
 
-Common questions about OneConnect, organized by topic: General, Architecture, Data Flow, Onibex Marketplace, Premium Connectors, Security and Compliance, Deployment, and Support.
+Common questions about OneConnect, organized by topic: General, Architecture, Data Flow, Data Marketplace, Premium Connectors, Security and Compliance, Deployment, and Support.
 
 ---
 
@@ -45,7 +45,7 @@ Start here to understand the value proposition and what the product delivers:
 
 1. [OneConnect Overview](./01-OneConnect_Overview.md)
 2. [The 15-Hour Business Value Challenge](./05-15_Hour_Business_Value_Challenge.md)
-3. [Onibex Marketplace](./03-Onibex_Marketplace.md)
+3. [Data Marketplace](./03-Onibex_Marketplace.md)
 4. [OneConnect FAQ](./06-OneConnect_FAQ.md)
 
 ### If you are a technical architect
@@ -62,7 +62,7 @@ Start here to understand how OneConnect fits into your enterprise architecture:
 Start here to understand the modeling and data flow side of OneConnect:
 
 1. [OneConnect Overview](./01-OneConnect_Overview.md)
-2. [Onibex Marketplace](./03-Onibex_Marketplace.md)
+2. [Data Marketplace](./03-Onibex_Marketplace.md)
 3. Continue to the [SAP_Data_Modeler folder](../SAP_Data_Modeler/) for hands-on modeling guides.
 
 ---
