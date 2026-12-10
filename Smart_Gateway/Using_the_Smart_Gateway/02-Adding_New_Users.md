@@ -4,9 +4,18 @@ Only **administrator users** with the appropriate permissions can add new users 
 
 > 📌 **Prerequisite:** The [Email Service (SMTP)](./01-Configuring_Email_Service_SMTP.md) must be configured before adding new users. The platform sends activation and notification emails through this service.
 
-To access the OneConnect Cloud platform, use the default administrator account that is created automatically. Please contact the Onibex team to obtain the password.
+Every installation creates two accounts. To add users, log in with the **administrator** account:
 
-> ℹ️ **Default administrator account**
+| Account | Email | Password | What it is for |
+|---|---|---|---|
+| Administrator | `administrator@oneconnect.com` | `defaultAccounts.adminPassword` | Adds and approves users, and manages the access to SAP Links. |
+| Default user | `poc@onibex.com` | `defaultAccounts.defaultUserPassword` | A regular user. The "Default Local Kafka" connection is created for its company. |
+
+The passwords are the ones you chose in `charts/oneconnect/secrets.local.yaml` before installing (see the [AWS](../AWS/SmartGateway_Helm_Chart_AWS.md) or [Azure](../Azure/SmartGateway_Helm_Chart_Azure.md) installation guide).
+
+> ⚠️ **The console cannot change the password of these two accounts.** To change one, change it in `secrets.local.yaml` and run the upgrade of the installation guide. An installation made with a chart before 1.1.1 keeps the default password of the database image, which is the same in every installation, until that upgrade.
+
+> ℹ️ **The login screen**, here with the default user
 
 <img width="582" height="615" alt="image" src="https://github.com/user-attachments/assets/42d0fa05-2bb4-480d-bde9-012afd4df9bb" />
 

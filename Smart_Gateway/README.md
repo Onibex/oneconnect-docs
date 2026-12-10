@@ -17,6 +17,8 @@ Step-by-step guides for installing and configuring the Smart Gateway on a given 
 - 🟦 [**BTP**](./BTP/) — SAP Business Technology Platform / Kyma (Cloud Connector deployment)
 - 🟡 **GCP** — Google Cloud GKE. Supported through the same multi-cloud Helm chart used for AWS/Azure (see the note at the end of each Helm chart guide), but a dedicated GCP architecture guide is not yet published.
 
+Before installing on AWS or Azure, check the [Installation Requirements](./Installation_Requirements.md): the decisions to make, the permissions and quotas, the network ports and the SAP side.
+
 See [Minimum_Requirements.md](./Minimum_Requirements.md) for the infrastructure sizing reference across all four platforms.
 
 ### Usage guide (day-to-day operation)
