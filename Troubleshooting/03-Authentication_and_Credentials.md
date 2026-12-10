@@ -311,6 +311,7 @@ Values that come from the chart secrets (`database.*` passwords, `appSecrets.jwt
 | Schema Registry credentials | Consumer |
 | Soft security token | API Gateway, Producer **and** Consumer (and Builder for new SAP Links) |
 | Docker Hub token (only when you pull with your own Docker Hub account, `dockerHub.createSecret: true`; the images are public) | Nothing, but delete failing pods so they re-pull |
+| Password of `administrator@oneconnect.com` or `poc@onibex.com` (`defaultAccounts.*`, chart 1.1.1 or later; the console cannot change it) | Nothing: the `helm upgrade` sets it |
 | `JWT_SECRET` | Auth (users log in again afterwards) |
 | `NEXT_PUBLIC_API_BASE` | Frontend |
 

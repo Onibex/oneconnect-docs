@@ -103,7 +103,12 @@ appSecrets:
   jwtSecret: "<random, 64 hex characters>"
   softToken: "<random>"
   emailPassword: ""   # optional: SMTP password or API key of the email service
+defaultAccounts:
+  adminPassword: "<password of administrator@oneconnect.com>"
+  defaultUserPassword: "<password of poc@onibex.com>"
 ```
+
+The two `defaultAccounts` passwords are the ones you log in to the console with, so choose them instead of generating them: 12 to 64 characters, with an uppercase letter, a lowercase letter, a number and a special character. See [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md).
 
 **`charts/kafka-platform/secrets.local.yaml`**, only for the variant with Kafka. It protects AKHQ, the Kafka web UI:
 
@@ -212,7 +217,7 @@ http://<EXTERNAL-IP of internal-frontend>:5050
 
 ### First use
 
-1. **Log in** with the default administrator account (see [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md)) and **change its password right away**.
+1. **Log in** as the administrator, `administrator@oneconnect.com`, with the `defaultAccounts.adminPassword` of your `secrets.local.yaml` (see [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md)).
 2. **Configure the email service** if you need emails: [Configuring the Email Service](../Using_the_Smart_Gateway/01-Configuring_Email_Service_SMTP.md). Then run the [upgrade](#upgrade) once: it puts the address of the console in the links of the emails.
 3. **Create your first SAP Link**, following [Creating SAP Links](../Using_the_Smart_Gateway/03-Creating_a_SAP_Link.md):
    - **With Kafka:** choose the existing connection, **Default Local Kafka**.
@@ -282,7 +287,7 @@ Then delete the cluster with Terraform, as described in [Destroy](https://github
 
 - **The SAP Link address is internal on EKS.** The builder creates the load balancer of each SAP Link, and on EKS it is internal. SAP reaches it through a private connection to the VPC: a VPN, a peering, a Transit Gateway or AWS Direct Connect.
 - **AKHQ is internal.** Open it with `kubectl port-forward` ([AKHQ](#akhq-the-kafka-web-ui)).
-- **The "Default Local Kafka" connection** is created by the chart for the company of the default administrator account:
+- **The "Default Local Kafka" connection** is created by the chart for the company of the default user (see [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md)):
   - if the last workspace that uses it is deleted, the builder deletes the connection too, and it is back with the next `helm upgrade`;
   - if it is deleted or edited in the console, the next `helm upgrade` creates it again with the values of the chart;
   - if a Secret named `poc-onibex.com-default-local-kafka` was created outside Helm, `helm upgrade` fails with `invalid ownership metadata`. Delete that Secret before the upgrade, and the upgrade creates it again.

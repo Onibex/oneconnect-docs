@@ -62,6 +62,8 @@ Error: INSTALLATION FAILED: execution error at (oneconnect/templates/secrets.yam
 | `database.password is required (or set database.existingSecret)` | `database.password` |
 | `appSecrets.jwtSecret is required (or set appSecrets.existingSecret)` | `appSecrets.jwtSecret` |
 | `appSecrets.softToken is required (or set appSecrets.existingSecret)` | `appSecrets.softToken` |
+| `defaultAccounts.adminPassword is required: ...` / `defaultAccounts.defaultUserPassword is required: ...` (chart 1.1.1 or later) | The passwords of the two accounts of the console, `administrator@oneconnect.com` and `poc@onibex.com` (see [Adding New Users](../Smart_Gateway/Using_the_Smart_Gateway/02-Adding_New_Users.md)). They are needed also with `appSecrets.existingSecret` |
+| `defaultAccounts.... must have 12 to 64 characters (at most 72 bytes), with an uppercase letter, ...` | A password that follows those rules, the same as in the console |
 | `akhq.security.jwtSecret is required` (kafka-platform) | `akhq.security.jwtSecret` in `kafka-platform/secrets.local.yaml` |
 | `akhq.security.users[].password (SHA-256) is required` (kafka-platform) | The SHA-256 of the AKHQ admin password (`echo -n 'pwd' \| sha256sum`) |
 

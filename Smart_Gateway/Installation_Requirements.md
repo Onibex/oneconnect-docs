@@ -131,7 +131,7 @@ If you restrict the outbound traffic of the cluster with a firewall or a proxy, 
 - **The container images** are public on Docker Hub: the installation needs no Docker Hub account or token.
 - **Implementation and support**, if you want them: the installation and its verification, the addresses for SAP, and enterprise support. See [Implementation and Support](../README.md#implementation-and-support).
 
-> ⚠️ **Important:** the first time you log in to the console, **change the password of the administrator user**.
+> ⚠️ **Important:** before installing, choose the passwords of the two default accounts of the console, the administrator and the default user. The installation sets them, and they are changed with an upgrade, not in the console. See [Adding New Users](./Using_the_Smart_Gateway/02-Adding_New_Users.md).
 
 ---
 
