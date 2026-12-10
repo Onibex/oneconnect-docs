@@ -58,6 +58,12 @@ After adding the required information, click **"Next"**.
 
 In the **Connection Details** section, you will configure how the SAP Connector communicates with your Kafka environment.
 
+### Using an existing connection
+
+If the user already has Kafka connections, the section shows **Connect using an existing Secret**. Open **Select Secret** and choose one: the manual configuration is hidden while you use it. To enter new connection details instead, choose **+ Use new connection details** and continue with [Creating a Secret](#creating-a-secret).
+
+> ℹ️ When the Smart Gateway is installed with the Kafka of the cluster, the default variant of the installation guides, the installation creates the connection `default-local-kafka` for the default user, `poc@onibex.com`. See [Known Limitations](../Known_Limitations.md#default-local-kafka-connection).
+
 ### Creating a Secret
 
 Before entering the Kafka connection parameters, you must create a **Secret** that will store the connection details.
@@ -170,7 +176,7 @@ The complete workflow for creating an SAP Connector is:
 2. Navigate to **Users** and select the target user.
 3. Go to **SAP Connectors → Add SAP Connector**.
 4. **Stage 1:** Define the connector name, environment, username, and password.
-5. **Stage 2:** Configure the Confluent Cloud or Confluent Platform connection.
+5. **Stage 2:** Choose an existing connection, or configure a Confluent Cloud or Confluent Platform connection.
 6. **Stage 3:** Set the topic partitions, replicas, and retention.
 7. **Stage 4:** Set the container CPU and memory resources.
 8. Click **Finish**.

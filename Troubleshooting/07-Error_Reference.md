@@ -18,12 +18,12 @@ SAP  ──▶  Producer  ──▶  Kafka  ──▶  Consumer  ──▶  Kafk
 | [Consumer](#consumer) | 20 |
 | [Schema Registry](#schema-registry) | 4 |
 | [Kafka Connect](#kafka-connect) | 1 |
-| [Builder](#builder) | 14 |
+| [Builder](#builder) | 16 |
 | [API Gateway](#api-gateway) | 2 |
 | [Logs](#logs) | 4 |
 | [SAP OTel Bridge](#sap-otel-bridge) | 2 |
 | [Helm](#helm) | 9 |
-| [Kubernetes](#kubernetes) | 11 |
+| [Kubernetes](#kubernetes) | 14 |
 | [MariaDB](#mariadb) | 5 |
 
 ---
@@ -162,6 +162,8 @@ Messages from the Builder, which creates the workloads of each SAP Link.
 | `ERROR sending request:` followed by `HttpClientErrorException$Forbidden: 403 Forbidden ...` | Kubernetes declined creating the SAP Link's Deployments/Service (permissions) | Enable RBAC (`builder-role`), then remove the SAP Link and create it again | [06 §8](./06-No_Data_Reaching_Destination.md#8-the-sap-link-appears-in-the-ui-but-its-pods-are-not-running) |
 | `ERROR sending request:` followed by `HttpClientErrorException$UnprocessableEntity: 422 ...` | Kubernetes declined the Deployment (e.g. Advanced Settings resource values) | Use valid quantities with requests ≤ limits; remove the SAP Link and create it again | [06 §8](./06-No_Data_Reaching_Destination.md#8-the-sap-link-appears-in-the-ui-but-its-pods-are-not-running) |
 | `Workspace Max limit (N) has been reached. It is not possible to create more.` | The number of SAP Links reached `KUBERNETES_MAX_WORKSPACES` | Remove SAP Links you no longer use, or raise `KUBERNETES_MAX_WORKSPACES` | [06 §9](./06-No_Data_Reaching_Destination.md#9-creating-a-sap-link-fails-workspace-limit-reached) |
+| `Kafka connection '<name>' has no Kubernetes Secret '<secret>' in the cluster. Create a new Kafka connection instead of reusing this one.` | The connection is listed, but its Kubernetes Secret does not exist. Nothing was created | Choose another connection, or create a new one | [Known Limitations](../Smart_Gateway/Known_Limitations.md#default-local-kafka-connection) |
+| `Could not verify the Kubernetes Secret '<secret>' of Kafka connection '<name>' because the Kubernetes API did not answer correctly. Try again in a few minutes.` | The Builder could not ask Kubernetes whether the Secret exists. Nothing was created | Try again in a few minutes. If it continues, read the Builder log: a `403 Forbidden` means that its permissions are missing | [06 §8](./06-No_Data_Reaching_Destination.md#8-the-sap-link-appears-in-the-ui-but-its-pods-are-not-running) |
 
 ---
 
@@ -233,7 +235,9 @@ Pod states and Kubernetes events.
 | `storageclass.storage.k8s.io "<name>" not found` / `pod has unbound immediate PersistentVolumeClaims` | Storage class from the values file (`gp3`, `managed-premium`, `pd-ssd`) does not exist in the cluster | Compare with `kubectl get storageclass`; create the class or override it with `--set` | [02 §4](./02-Deployment_and_Installation.md#pvcs-pending-the-storage-class-does-not-exist-in-the-cluster) |
 | `waiting for a volume to be created, either by external provisioner` | Cloud CSI driver not installed | Install the EBS / Azure Disk / PD CSI driver | [02 §4](./02-Deployment_and_Installation.md#other-storage-symptoms) |
 | `EXTERNAL-IP` `<pending>` on `internal-frontend` / `internal-apigateway` | No load balancer controller, quota, or subnet tags | Fix the cloud load balancer setup | [02 §7](./02-Deployment_and_Installation.md#7-no-external-ip--cannot-reach-the-ui) |
+| `failed to assign an IP address to container`, with pods in `ContainerCreating` | The node subnet has no free IP addresses (a VPC you already have on AWS) | Remove the SAP Links you no longer use; for more, plan a larger node subnet | [02 §3](./02-Deployment_and_Installation.md#the-node-subnet-runs-out-of-ip-addresses-existing-vpc-on-aws) |
 | `WeakKeyException` or `DecodingException` in the Auth log on sign-in | `JWT_SECRET` is not Base64 or decodes to fewer than 32 bytes | Set `appSecrets.jwtSecret` (for example the output of `openssl rand -hex 32`), `helm upgrade` and restart Auth | [03 §7](./03-Authentication_and_Credentials.md#7-cannot-log-in-to-the-platform-ui) |
+| `Login rejected, account locked` in the Auth log, while the console shows `Invalid username or password` | The account is locked for 15 minutes after 10 failed attempts | Wait 15 minutes | [03 §7](./03-Authentication_and_Credentials.md#every-login-is-rejected) |
 | Kafka Connect pod `CreateContainerConfigError`: `couldn't find key KAFKAPROPERTIES_SCHEMAREGISTRYURL in Secret ...` | The SAP Link's Kafka secret has no Schema Registry settings | Use a secret with Schema Registry URL and credentials | [04 §10](./04-Kafka_Connectivity.md#10-the-sap-links-kafka-connect-is-not-reachable) |
 | SAP Link listed in the UI, no `<workspace-id>-producer` / `-consumer` pods; events show `exceeded quota` | The namespace quota does not cover the SAP Link's pods | Lower Advanced Settings / replicas or raise the quota | [06 §8](./06-No_Data_Reaching_Destination.md#8-the-sap-link-appears-in-the-ui-but-its-pods-are-not-running) |
 | Consumer `CreateContainerConfigError`: `couldn't find key KAFKAPROPERTIES_SCHEMAREGISTRYURL in Secret oneconnect/<secret-name>` | The SAP Link's Kafka secret has no Schema Registry settings | Create the SAP Link with a secret that includes Schema Registry URL and credentials | [06 §8](./06-No_Data_Reaching_Destination.md#8-the-sap-link-appears-in-the-ui-but-its-pods-are-not-running) |
