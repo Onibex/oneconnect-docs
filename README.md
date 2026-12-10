@@ -44,11 +44,12 @@ The Smart Gateway is the bridge between your SAP world and the modern data ecosy
 - **[Azure](./Smart_Gateway/Azure)** (AKS) — [BYOC](./Smart_Gateway/Azure/Azure_BYOC_SmartGateway_Architecture.md) / [SaaS](./Smart_Gateway/Azure/Azure_SaaS_SmartGateway_Architecture.md) architecture.
 - **GCP** (GKE) — supported through the same [multi-cloud Helm chart](./Smart_Gateway/AWS/SmartGateway_Helm_Chart_AWS.md) used for AWS/Azure.
 - **[SAP BTP Kyma](./Smart_Gateway/BTP)** — see the [Kyma deployment guide](./Smart_Gateway/BTP/SmartGateway_BTP_Kyma_Deployment.md).
-- **Docker (any OS with Docker installed)**.
 
 If you run into an issue while deploying or activating the Smart Gateway, check the [Troubleshooting guide](./Troubleshooting).
 
 📖 Explore the [Smart Gateway documentation](./Smart_Gateway) for architecture guides, deployment manuals, and configuration references.
+
+📝 See what changed in each version in the [Release Notes](./Smart_Gateway/Release_Notes.md), and the current [Known Limitations](./Smart_Gateway/Known_Limitations.md).
 
 💻 Browse the [Smart Gateway source code](#smart-gateway-source-code), one repository per component.
 
@@ -69,7 +70,7 @@ Onibex offers **Premium Kafka Connectors** that are **Confluent Gold-Verified**,
 
 ## Smart Gateway Source Code
 
-The Smart Gateway source code is public on GitHub, with one repository per component. Each repository has its own README and license.
+The Smart Gateway source code is public on GitHub, with one repository per component. Each repository has its own README and license, and the image it builds is public on Docker Hub. The Helm charts set the version of each image: see the [Release Notes](./Smart_Gateway/Release_Notes.md).
 
 ### Deployment
 
@@ -81,29 +82,29 @@ The Smart Gateway source code is public on GitHub, with one repository per compo
 
 The `oneconnect` Helm chart installs these services once per cluster.
 
-| Repository | What it is |
-|---|---|
-| [oneconnect-smartgateway-api-gateway](https://github.com/Onibex/oneconnect-smartgateway-api-gateway) | API gateway (Spring Cloud Gateway): the single entry point, which routes every request and validates the JWT. |
-| [oneconnect-smartgateway-auth](https://github.com/Onibex/oneconnect-smartgateway-auth) | Login, users and JWT authentication. |
-| [oneconnect-smartgateway-builder](https://github.com/Onibex/oneconnect-smartgateway-builder) | Orchestrator: creates the components of each workspace in Kubernetes. |
-| [oneconnect-smartgateway-frontend](https://github.com/Onibex/oneconnect-smartgateway-frontend) | Web interface of the Smart Gateway (Next.js). |
-| [oneconnect-smartgateway-cwc-back](https://github.com/Onibex/oneconnect-smartgateway-cwc-back) | Catalog backend for the web interface. |
-| [oneconnect-smartgateway-email](https://github.com/Onibex/oneconnect-smartgateway-email) | Email notifications: consumes events from Apache Kafka and sends the emails. |
-| [oneconnect-smartgateway-logs](https://github.com/Onibex/oneconnect-smartgateway-logs) | Centralized workspace logs and log alerts. |
-| [oneconnect-smartgateway-metrics](https://github.com/Onibex/oneconnect-smartgateway-metrics) | Workspace metrics. |
-| [oneconnect-smartgateway-database](https://github.com/Onibex/oneconnect-smartgateway-database) | MariaDB schemas and seed data for the platform. |
+| Repository | What it is | Docker Hub image |
+|---|---|---|
+| [oneconnect-smartgateway-api-gateway](https://github.com/Onibex/oneconnect-smartgateway-api-gateway) | API gateway (Spring Cloud Gateway): the single entry point, which routes every request and validates the JWT. | [`onibexenjoy/apigateway`](https://hub.docker.com/r/onibexenjoy/apigateway) |
+| [oneconnect-smartgateway-auth](https://github.com/Onibex/oneconnect-smartgateway-auth) | Login, users and JWT authentication. | [`onibexenjoy/auth`](https://hub.docker.com/r/onibexenjoy/auth) |
+| [oneconnect-smartgateway-builder](https://github.com/Onibex/oneconnect-smartgateway-builder) | Orchestrator: creates the components of each workspace in Kubernetes. | [`onibexenjoy/builder`](https://hub.docker.com/r/onibexenjoy/builder) |
+| [oneconnect-smartgateway-frontend](https://github.com/Onibex/oneconnect-smartgateway-frontend) | Web interface of the Smart Gateway (Next.js). | [`onibexenjoy/frontend`](https://hub.docker.com/r/onibexenjoy/frontend) |
+| [oneconnect-smartgateway-cwc-back](https://github.com/Onibex/oneconnect-smartgateway-cwc-back) | Catalog backend for the web interface. | [`onibexenjoy/cwcback`](https://hub.docker.com/r/onibexenjoy/cwcback) |
+| [oneconnect-smartgateway-email](https://github.com/Onibex/oneconnect-smartgateway-email) | Email notifications: consumes events from Apache Kafka and sends the emails. | [`onibexenjoy/email`](https://hub.docker.com/r/onibexenjoy/email) |
+| [oneconnect-smartgateway-logs](https://github.com/Onibex/oneconnect-smartgateway-logs) | Centralized workspace logs and log alerts. | [`onibexenjoy/logs`](https://hub.docker.com/r/onibexenjoy/logs) |
+| [oneconnect-smartgateway-metrics](https://github.com/Onibex/oneconnect-smartgateway-metrics) | Workspace metrics. | [`onibexenjoy/metrics`](https://hub.docker.com/r/onibexenjoy/metrics) |
+| [oneconnect-smartgateway-database](https://github.com/Onibex/oneconnect-smartgateway-database) | MariaDB schemas and seed data for the platform. | [`onibexenjoy/db-onibex-platform`](https://hub.docker.com/r/onibexenjoy/db-onibex-platform) |
 
 ### Workspace Components
 
 For each workspace, the builder creates these components in Kubernetes.
 
-| Repository | What it is |
-|---|---|
-| [oneconnect-smartgateway-kafka-producer](https://github.com/Onibex/oneconnect-smartgateway-kafka-producer) | Receives data from SAP over HTTP and publishes it to Apache Kafka. |
-| [oneconnect-smartgateway-kafka-consumer](https://github.com/Onibex/oneconnect-smartgateway-kafka-consumer) | Creates the sink connectors in Kafka Connect that write the data to its destination. |
-| [oneconnect-smartgateway-kafka-connect](https://github.com/Onibex/oneconnect-smartgateway-kafka-connect) | Recipe for the Kafka Connect image that delivers the data from Kafka topics to the destination platforms. |
-| [oneconnect-smartgateway-asksap](https://github.com/Onibex/oneconnect-smartgateway-asksap) | Ask SAP producer: streams SAP data into Apache Kafka. |
-| [oneconnect-smartgateway-sap-otel-bridge](https://github.com/Onibex/oneconnect-smartgateway-sap-otel-bridge) | SAP OTel Bridge: sends SAP telemetry to OpenTelemetry. |
+| Repository | What it is | Docker Hub image |
+|---|---|---|
+| [oneconnect-smartgateway-kafka-producer](https://github.com/Onibex/oneconnect-smartgateway-kafka-producer) | Receives data from SAP over HTTP and publishes it to Apache Kafka. | [`onibexenjoy/producer`](https://hub.docker.com/r/onibexenjoy/producer) |
+| [oneconnect-smartgateway-kafka-consumer](https://github.com/Onibex/oneconnect-smartgateway-kafka-consumer) | Creates the sink connectors in Kafka Connect that write the data to its destination. | [`onibexenjoy/consumer`](https://hub.docker.com/r/onibexenjoy/consumer) |
+| [oneconnect-smartgateway-kafka-connect](https://github.com/Onibex/oneconnect-smartgateway-kafka-connect) | Recipe for the Kafka Connect image that delivers the data from Kafka topics to the destination platforms. | [`onibexenjoy/onibex-custom-sink-kafka-connectors`](https://hub.docker.com/r/onibexenjoy/onibex-custom-sink-kafka-connectors) |
+| [oneconnect-smartgateway-asksap](https://github.com/Onibex/oneconnect-smartgateway-asksap) | Ask SAP producer: streams SAP data into Apache Kafka. | [`onibexenjoy/asksap`](https://hub.docker.com/r/onibexenjoy/asksap) |
+| [oneconnect-smartgateway-sap-otel-bridge](https://github.com/Onibex/oneconnect-smartgateway-sap-otel-bridge) | SAP OTel Bridge: sends SAP telemetry to OpenTelemetry. | [`onibexenjoy/sap-otel-bridge`](https://hub.docker.com/r/onibexenjoy/sap-otel-bridge) |
 
 ### Other Repositories
 

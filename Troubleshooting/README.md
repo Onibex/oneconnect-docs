@@ -123,7 +123,7 @@ Quick orientation for the names used throughout these guides.
 | **Consumer** | Reads raw JSON, converts to Avro, writes one topic per SAP table. One per SAP Link (`<workspace-id>-consumer`) | — |
 | **Kafka Connect** | Delivers the per-table topics to the destination. One per SAP Link (`connect-<workspace-id>`, namespace `kafka`) | `8083` |
 | **Builder** | Creates the Producer, Consumer, and Kafka Connect workloads when a SAP Link is created | `7071` |
-| **API Gateway** | Routes platform traffic and validates the internal soft security token | `9000` |
+| **API Gateway** | Routes platform traffic, validates each user session (JWT) with the Auth service, and validates the internal soft security token | `9000` |
 | **Auth service** | Platform login and users | `9001` |
 | **Logs service** | Receives log entries from the Producer, Consumer, and SAP OTel Bridge and serves the Logs panel | `7072` |
 | **Metrics service** | Receives Producer metrics and serves the dashboard | `7070` |
@@ -136,6 +136,8 @@ The Producer, Consumer, and Kafka Connect are **created per SAP Link** by the Bu
 
 ## 🔗 Related Documentation
 
+- [Known Limitations](../Smart_Gateway/Known_Limitations.md) — the current limitations of the Smart Gateway and what to do about them. Check it before you troubleshoot.
+- [Release Notes](../Smart_Gateway/Release_Notes.md) — what changed in each version.
 - [Working with Logs](../Smart_Gateway/Using_the_Smart_Gateway/07-Working_with_Logs.md) — how to *use* the Logs panel (filters, export, alerts). This folder covers what to do when the logs show a problem.
 - [Generating a SAP OTel Bridge Endpoint](../Smart_Gateway/Using_the_Smart_Gateway/08-Generating_SAP_OTel_Bridge_Endpoint.md) — surfacing SAP-side errors in the same panel.
 - [Endpoint Customization (SM59)](../SAP_Data_Modeler/Data_Modeler_Manuals/15-Endpoint_Customization_SM59.md) — configuring the RFC destination and choosing the synchronous endpoint.

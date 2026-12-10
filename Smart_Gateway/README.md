@@ -15,11 +15,13 @@ Step-by-step guides for installing and configuring the Smart Gateway on a given 
 - ☁️ [**AWS**](./AWS/) — Amazon EKS (BYOC and SaaS architectures, Helm chart guide)
 - 🔷 [**Azure**](./Azure/) — Azure AKS (BYOC and SaaS architectures, Helm chart guide)
 - 🟦 [**BTP**](./BTP/) — SAP Business Technology Platform / Kyma (Cloud Connector deployment)
-- 🟡 **GCP** — Google Cloud GKE. Supported through the same multi-cloud Helm chart used for AWS/Azure (see the note at the end of each Helm chart guide), but a dedicated GCP architecture guide is not yet published.
+- 🟡 **GCP** — Google Cloud GKE. Supported through the same multi-cloud Helm chart used for AWS/Azure (see [Known Limitations](./Known_Limitations.md#google-cloud-gke)), but a dedicated GCP architecture guide is not yet published.
 
 Before installing on AWS or Azure, check the [Installation Requirements](./Installation_Requirements.md): the decisions to make, the permissions and quotas, the network ports and the SAP side.
 
 See [Minimum_Requirements.md](./Minimum_Requirements.md) for the infrastructure sizing reference across all four platforms.
+
+For the changes in each version, see the [Release Notes](./Release_Notes.md). For the current limitations and what to do about them, see [Known Limitations](./Known_Limitations.md).
 
 ### Usage guide (day-to-day operation)
 
@@ -52,6 +54,6 @@ The table below outlines key features of the **Smart Gateway**, showcasing out-o
 | 11 | Topics Visualization | Visualize the topics processed on Kafka, including information about possible errors and the timestamp of the last update. |
 | 12 | Log Filters and Download | Provides filters to easily navigate log data by date, level, and category. Users can download logs in Excel format for further analysis. |
 | 13 | Data Refresh | Data is automatically updated every **10 seconds** to reflect new incoming information from the connected SAP systems. |
-| 14 | Data SyncHub | Visualize the consumption of each connector and the number of active data assets per month, enabling capacity planning and usage tracking. |
+| 14 | Data SyncHub | Visualize the consumption of each connector and the number of active data assets per month, enabling capacity planning and usage tracking. **Not available in the Helm charts 1.1.x:** see [Known Limitations](./Known_Limitations.md#datasynchub). |
 | 15 | Real-Time Inserts, Updates, and Deletes | Propagates all SAP data changes (**INSERT**, **UPDATE**, **DELETE**) downstream in real time, eliminating the reconciliation issues typical of batch-based integrations. |
 | 16 | Compatibility with Premium Kafka Connectors | Works natively with the **OneConnect Premium Kafka Connectors** (Confluent-Gold Verified) to deliver data into **Databricks**, **Snowflake**, and **ClickHouse**. |

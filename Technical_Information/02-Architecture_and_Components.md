@@ -69,7 +69,7 @@ Key capabilities:
 - Multi-user management with role-based access.
 - Real-time data refresh every 10 seconds.
 
-For full details on the Smart Gateway, refer to the [Smart_Gateway folder](../Smart_Gateway/).
+For the components that run in Kubernetes, see the [Smart Gateway source code](../README.md#smart-gateway-source-code) map and the [Component Reference](../Troubleshooting/README.md#-component-reference).
 
 ---
 
