@@ -310,7 +310,7 @@ Values that come from the chart secrets (`database.*` passwords, `appSecrets.jwt
 | Kafka API key/secret | Producer **and** Consumer |
 | Schema Registry credentials | Consumer |
 | Soft security token | API Gateway, Producer **and** Consumer (and Builder for new SAP Links) |
-| Docker Hub token | Nothing, but delete failing pods so they re-pull |
+| Docker Hub token (only when you pull with your own Docker Hub account, `dockerHub.createSecret: true`; the images are public) | Nothing, but delete failing pods so they re-pull |
 | `JWT_SECRET` | Auth (users log in again afterwards) |
 | `NEXT_PUBLIC_API_BASE` | Frontend |
 

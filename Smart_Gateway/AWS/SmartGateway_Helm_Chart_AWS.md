@@ -1,6 +1,6 @@
 # Install the OneConnect Smart Gateway on AWS (Amazon EKS)
 
-This guide installs the **OneConnect Smart Gateway** in your own AWS account (the BYOC model): an Amazon EKS cluster, Apache Kafka and the Smart Gateway services. It is written for the cloud or platform engineer who runs the installation. Everything it uses is public: the Helm charts and the Terraform code are in the [oneconnect-deployment](https://github.com/Onibex/oneconnect-deployment) repository.
+This guide installs the **OneConnect Smart Gateway** in your own AWS account (the BYOC model): an Amazon EKS cluster, Apache Kafka and the Smart Gateway services. It is written for the cloud or platform engineer who runs the installation. Everything it uses is public: the Helm charts and the Terraform code are in the [oneconnect-deployment](https://github.com/Onibex/oneconnect-deployment) repository, and the container images are on Docker Hub, with no account or token needed.
 
 If you would rather have Onibex install it for you, see [Implementation and support](#implementation-and-support).
 
@@ -13,7 +13,7 @@ If you would rather have Onibex install it for you, see [Implementation and supp
 | [1. Check the requirements](#1-check-the-requirements) | Decisions, permissions, quotas and tools |
 | [2. Create or choose the EKS cluster](#2-create-or-choose-the-eks-cluster) | With the Terraform of the repository, or an EKS cluster you already have |
 | [3. Get the charts](#3-get-the-charts) | Clone `oneconnect-deployment` |
-| [4. Prepare the secrets](#4-prepare-the-secrets) | Passwords, and access to the container images |
+| [4. Prepare the secrets](#4-prepare-the-secrets) | The passwords of the database, the services and AKHQ |
 | [5. Install Kafka](#5-install-kafka) | The Strimzi operator and the `kafka-platform` chart, or your own Kafka |
 | [6. Install OneConnect](#6-install-oneconnect) | The `oneconnect` chart |
 | [7. Verify and log in](#7-verify-and-log-in) | Pods, addresses and first use |
@@ -36,7 +36,6 @@ Neither variant installs Kafka Connect up front: the builder service creates one
 - **Read the [Installation Requirements](../Installation_Requirements.md)**: the decisions to make first (region, network range, internal or public access), the AWS permissions and quotas, the network ports and what is needed on the SAP side. For sizing, see [Minimum Requirements](../Minimum_Requirements.md).
 - **An IAM identity with administrator permissions**, able to create IAM roles. Whoever creates the cluster with Terraform becomes its administrator. Use the same identity for `kubectl` and Helm, or add an EKS access entry for another one.
 - **Tools** on the machine that runs Helm: the AWS CLI, `kubectl`, Helm 3, `git` and `openssl`, in a bash shell (Linux, macOS, or Git Bash on Windows).
-- **Access to the container images**: see [Image access](#image-access).
 
 ---
 
@@ -86,7 +85,7 @@ cd oneconnect-deployment
 
 Without git, download the repository from GitHub with **Code → Download ZIP** and unzip it.
 
-**Run every command of the next steps from the root folder of the repository.** The charts are in `charts/oneconnect` and `charts/kafka-platform`, version 1.1.0, and the image versions are set in their values.
+**Run every command of the next steps from the root folder of the repository.** The charts are in `charts/oneconnect` and `charts/kafka-platform`, version 1.1.1, and the image versions are set in their values.
 
 ---
 
@@ -128,15 +127,6 @@ printf '%s' 'your-akhq-password' | sha256sum
 - `emailPassword` can stay empty for the installation. The email service needs it to send user activations, password resets and log alerts: see [Configuring the Email Service](../Using_the_Smart_Gateway/01-Configuring_Email_Service_SMTP.md).
 - **With your own secret manager**, for example AWS Secrets Manager with External Secrets: create the Kubernetes Secrets yourself and set `database.existingSecret` (keys `root-password`, `database-name`, `username` and `password`) and `appSecrets.existingSecret` (keys `jwt-secret`, `soft-token` and `email-password`) instead of the values above.
 
-### Image access
-
-> **Until the container images are published**, the charts pull them from a private Docker Hub repository. Request read-only access at [contact@onibex.com](mailto:contact@onibex.com), and add the token you receive to `charts/oneconnect/secrets.local.yaml`:
->
-> ```yaml
-> dockerHub:
->   token: "<read-only token>"
-> ```
-
 ---
 
 ## 5. Install Kafka
@@ -171,7 +161,7 @@ Skip Strimzi and `kafka-platform`, and create the `kafka` namespace yourself:
 kubectl create namespace kafka
 ```
 
-The `oneconnect` chart needs it even without Kafka: it writes there the permissions of the builder and the image pull Secret, and the builder creates the Kafka Connect of each workspace in it.
+The `oneconnect` chart needs it even without Kafka: it writes there the permissions of the builder, and the builder creates the Kafka Connect of each workspace in it.
 
 The nodes must be able to reach your Kafka and its Schema Registry. Confluent Cloud uses ports 9092 and 443.
 
@@ -198,6 +188,7 @@ helm install oneconnect charts/oneconnect -n oneconnect --create-namespace \
 - The services take about 5 minutes to become ready: each one waits 300 seconds before its first health check.
 - Then a job connects the console to the address of the API gateway and allows that origin in the gateway. Helm returns when the job ends.
 - The namespaces `oneconnect`, `kafka` and `datasynchub` are fixed: the services expect them.
+- The events may show `FailedToRetrieveImagePullSecret` for `docker-hub-credentials`. It is expected: the pods name that Secret, which is only created to pull with your own Docker Hub account, and Kubernetes pulls the public images without it.
 
 ---
 
@@ -222,7 +213,7 @@ http://<EXTERNAL-IP of internal-frontend>:5050
 ### First use
 
 1. **Log in** with the default administrator account (see [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md)) and **change its password right away**.
-2. **Configure the email service** if you need emails: [Configuring the Email Service](../Using_the_Smart_Gateway/01-Configuring_Email_Service_SMTP.md).
+2. **Configure the email service** if you need emails: [Configuring the Email Service](../Using_the_Smart_Gateway/01-Configuring_Email_Service_SMTP.md). Then run the [upgrade](#upgrade) once: it puts the address of the console in the links of the emails.
 3. **Create your first SAP Link**, following [Creating SAP Links](../Using_the_Smart_Gateway/03-Creating_a_SAP_Link.md):
    - **With Kafka:** choose the existing connection, **Default Local Kafka**.
    - **With your own Kafka:** create a connection for Confluent Cloud or Confluent Platform. The Kafka credentials must be allowed to create topics. Confluent Cloud requires 3 replicas: set **Number of replicas** to 3.
@@ -242,16 +233,21 @@ Then open `http://localhost:18080` and log in as `admin`, with the AKHQ password
 
 ## Upgrade
 
-Run `helm upgrade` with the same files and flags as the installation, and add the address of the API gateway. Without it, the console goes back to an internal address of the gateway during the upgrade.
+Run `helm upgrade` with the same files and flags as the installation, and add the addresses of the API gateway and of the console:
+
+- without the address of the API gateway, the console goes back to an internal address of the gateway during the upgrade;
+- without the address of the console, the links in the emails point to `PENDING`.
 
 ```bash
 GATEWAY=$(kubectl -n oneconnect get svc internal-apigateway -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+CONSOLE=$(kubectl -n oneconnect get svc internal-frontend -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
 helm upgrade oneconnect charts/oneconnect -n oneconnect \
   -f charts/oneconnect/values-aws.yaml \
   -f charts/oneconnect/secrets.local.yaml \
   --set networking.loadBalancer.type=external \
   --set-string 'networking.loadBalancer.annotations.service\.beta\.kubernetes\.io/aws-load-balancer-scheme=internet-facing' \
   --set-string networking.loadBalancer.apigateway.externalIP="$GATEWAY" \
+  --set-string networking.loadBalancer.frontend.externalIP="$CONSOLE" \
   --timeout 20m
 ```
 
@@ -291,6 +287,8 @@ Then delete the cluster with Terraform, as described in [Destroy](https://github
   - if it is deleted or edited in the console, the next `helm upgrade` creates it again with the values of the chart;
   - if a Secret named `poc-onibex.com-default-local-kafka` was created outside Helm, `helm upgrade` fails with `invalid ownership metadata`. Delete that Secret before the upgrade, and the upgrade creates it again.
 - **With your own Kafka there is no AKHQ.** Each time the builder creates a Kafka Connect, it logs `Failed to register Connect in AKHQ config`. It does not affect anything else.
+- **The links in the emails** (password reset and user registration) point to `PENDING` until you run the [upgrade](#upgrade) with the address of the console. The link of the registration email starts with `https`: open it with `http`.
+- **Docker Hub limits the pulls without an account** per public IP address ([Docker Hub usage and limits](https://docs.docker.com/docker-hub/usage/)). If many nodes share one public IP, or after several reinstallations in a row, pods can show `toomanyrequests`. Wait and retry, or pull with your own Docker Hub account: add `dockerHub.createSecret: true`, `dockerHub.username` and `dockerHub.token` to `charts/oneconnect/secrets.local.yaml` and run the [upgrade](#upgrade). See [Troubleshooting: image pulls](../../Troubleshooting/02-Deployment_and_Installation.md#2-imagepullbackoff--errimagepull).
 
 For other problems, see [Troubleshooting: Deployment and Installation](../../Troubleshooting/02-Deployment_and_Installation.md).
 

@@ -18,7 +18,7 @@ Reference times:
 |---|---|---|
 | **Cloud and region** | AWS or Azure, and the region | The region is fixed. Changing it later means reinstalling |
 | **Network range** | A private range, ideally a `/16` and at least a `/20`, that none of your networks use. **On AWS, if your policy does not allow a new VPC or a range that large**, the installation can use a VPC you already have ([section 2](#2-on-aws)) | If it overlaps your networks, SAP cannot reach the cluster through a VPN or a peering |
-| **Type of access** | Internal (recommended) or public | **Internal:** reached only from your private network, which must be connected to the network of the cluster (VPN, peering, Transit Gateway or ExpressRoute). **Public:** reached from the internet |
+| **Type of access** | Internal (recommended) or public | **Internal:** reached only from your private network, which must be connected to the network of the cluster (VPN, peering, Transit Gateway or ExpressRoute). **Public:** reached from the internet. **On Azure, the address of each SAP Link is public in both cases** (see [section 3](#3-on-azure)) |
 | **Domain and HTTPS** (optional) | The domain or subdomain, and who issues the certificate | Configured after the base installation. It needs a DNS record and a certificate |
 | **Contacts** | The people in charge of the cloud, the network and SAP | To coordinate access, connectivity and the SAP configuration |
 
@@ -40,7 +40,7 @@ Reference times:
 
 - A VPC with private and public subnets in 3 availability zones, and a NAT gateway. With a VPC of yours, nothing is created in the network: only a tag is added to the node subnets.
 - An EKS cluster, in a version under standard AWS support.
-- 2 `m6a.xlarge` nodes (4 vCPU and 16 GB each), which can scale to 4, with encrypted 100 GB disks.
+- 2 `m6a.xlarge` nodes (4 vCPU and 16 GiB each), which can scale to 4, with encrypted 100 GiB disks.
 - Encrypted `gp3` storage and the AWS Load Balancer Controller.
 - Every resource carries the tags `Project=OneConnect-SmartGateway` and `Customer=<your company>`.
 
@@ -83,7 +83,7 @@ Reference times:
 **AKS specification, if your team creates it**
 
 - A Kubernetes version supported by Azure.
-- 2 `Standard_D4ds_v5` nodes (4 vCPU and 16 GB each).
+- 2 `Standard_D4ds_v5` nodes (4 vCPU and 16 GiB each).
 - Azure CNI (overlay) networking and a Standard load balancer.
 - Outbound internet access through a NAT gateway.
 - The `managed-premium` storage class, which AKS includes.
@@ -95,7 +95,7 @@ Reference times:
 **Policies that can block the installation**
 
 - If your tenant disables the local accounts of AKS, access goes through Microsoft Entra ID, with `kubelogin`.
-- Public IP addresses must be allowed: for the NAT gateway and, with public access, for the load balancers.
+- Public IP addresses must be allowed: for the NAT gateway, for one load balancer per SAP Link and, with public access, for the load balancers of the console and the API gateway. On AKS, the load balancer of each SAP Link gets a public IP address even with internal access: SAP sends the data to it on port 8080, with the user and password of the SAP Link.
 
 ---
 
@@ -128,7 +128,7 @@ If you restrict the outbound traffic of the cluster with a firewall or a proxy, 
 ## 6. What Onibex provides
 
 - **Everything needed to install it is public:** the Helm charts and the Terraform code in [oneconnect-deployment](https://github.com/Onibex/oneconnect-deployment), the [source code](../README.md#smart-gateway-source-code) of every component, and this documentation, with the [AWS](./AWS/SmartGateway_Helm_Chart_AWS.md) and [Azure](./Azure/SmartGateway_Helm_Chart_Azure.md) installation guides.
-- **Access to the container images:** until they are published, request read-only access at [contact@onibex.com](mailto:contact@onibex.com).
+- **The container images** are public on Docker Hub: the installation needs no Docker Hub account or token.
 - **Implementation and support**, if you want them: the installation and its verification, the addresses for SAP, and enterprise support. See [Implementation and Support](../README.md#implementation-and-support).
 
 > ⚠️ **Important:** the first time you log in to the console, **change the password of the administrator user**.

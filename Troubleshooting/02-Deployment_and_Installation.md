@@ -16,7 +16,7 @@ Before diagnosing anything, know the chart's normal timings:
 | MariaDB wait init container (`wait-for-database`) | Up to **300 seconds** per attempt | `auth`, `builder`, `cwcback`, `logs`, and `metrics` legitimately sit in `Init:0/1` for minutes |
 | MariaDB readiness probe | **200 seconds** initial delay | MariaDB is the long pole on a cold install |
 | `frontend-apigateway-sync` post-install hook | Waits up to **600 s** for the API Gateway load balancer address, then up to **10 min** for the frontend rollout | Helm waits for this hook before reporting success |
-| Recommended install timeout | `--timeout 15m` | Gives the post-install hook the time it needs (see [§9](#9-helm-reports-failed-post-install-timed-out-waiting-for-the-condition)) |
+| Recommended install timeout | `--timeout 20m` | Gives the post-install hook the time it needs (see [§9](#9-helm-reports-failed-post-install-timed-out-waiting-for-the-condition)) |
 
 ```bash
 # Watch rather than re-running helm
@@ -31,19 +31,18 @@ A pod is only a problem if it is `CrashLoopBackOff`, `ImagePullBackOff`, `Pendin
 
 ### Missing required values
 
-Every install uses the same set of flags. The Docker Hub token is supplied at install time, and the install guides expose the UI publicly with `networking.loadBalancer.type=external`:
+Every install uses the same set of flags, run from the root folder of the `oneconnect-deployment` repository. For public access, the install guides expose the UI with `networking.loadBalancer.type=external`:
 
 ```bash
-helm install oneconnect . \
+helm install oneconnect charts/oneconnect \
   --namespace oneconnect --create-namespace \
-  --values values-aws.yaml \
-  --values secrets.local.yaml \
-  --set dockerHub.token=dckr_pat_xxxxxxxxxxxx \
+  --values charts/oneconnect/values-aws.yaml \
+  --values charts/oneconnect/secrets.local.yaml \
   --set networking.loadBalancer.type=external \
-  --timeout 15m
+  --timeout 20m
 ```
 
-> 📌 Always pass `dockerHub.token`; if it is missing, images fail to pull and pods show `ImagePullBackOff`. See [§2](#2-imagepullbackoff--errimagepull).
+> 📌 The container images are public on Docker Hub, so the install needs no Docker Hub token. If pods show `ImagePullBackOff`, see [§2](#2-imagepullbackoff--errimagepull).
 
 > 💡 Use `values-aws.yaml`, `values-azure.yaml`, or `values-gcp.yaml` to match your cluster. The cloud file sets `cloudProvider`, the storage classes ([§4](#4-persistentvolumeclaim-problems)), and the load balancer annotations ([§7](#7-no-external-ip--cannot-reach-the-ui)).
 
@@ -73,10 +72,13 @@ Error: INSTALLATION FAILED: execution error at (oneconnect/templates/secrets.yam
 The fastest way to see what Helm is actually producing:
 
 ```bash
-helm template oneconnect . --values values-aws.yaml --values secrets.local.yaml \
-  --set dockerHub.token=dummy > /tmp/rendered.yaml
+helm template oneconnect charts/oneconnect \
+  --values charts/oneconnect/values-aws.yaml \
+  --values charts/oneconnect/secrets.local.yaml > /tmp/rendered.yaml
 
-helm lint . --values values-aws.yaml --values secrets.local.yaml --set dockerHub.token=dummy
+helm lint charts/oneconnect \
+  --values charts/oneconnect/values-aws.yaml \
+  --values charts/oneconnect/secrets.local.yaml
 ```
 
 ### A previous release is stuck
@@ -124,9 +126,16 @@ What you see when a phase is skipped:
 
 ## 2. `ImagePullBackOff` / `ErrImagePull`
 
-**Symptom** — Onibex pods (for example `auth`, `builder`, `database-0`, `datasynchub`, or the Producer/Consumer pods) show `ErrImagePull` or `ImagePullBackOff`, typically a few minutes after a successful `helm install` or `helm upgrade`.
+**Symptom** — Onibex pods (for example `auth`, `builder`, `database-0`, `datasynchub`, or the Producer/Consumer pods) show `ErrImagePull` or `ImagePullBackOff`.
 
-**Cause** — Usually the Docker Hub token: it was not supplied, has expired, or was not passed again on `helm upgrade`.
+**Cause** — The OneConnect images are public on Docker Hub, and by default the chart pulls them without an account (`dockerHub.createSecret: false`). A pull usually fails for one of these reasons:
+
+| Cause | What `kubectl describe pod` shows | Fix |
+|---|---|---|
+| Docker Hub's limit for pulls without an account | `toomanyrequests: You have reached your pull rate limit` | See [the pull limit](#toomanyrequests-you-have-reached-your-pull-rate-limit) below |
+| The nodes cannot reach Docker Hub | A network error, for example `i/o timeout` or `no such host`, for `registry-1.docker.io` | Give the nodes outbound internet access (for example through a NAT gateway), or allow Docker Hub in your firewall or proxy. See the [Installation Requirements](../Smart_Gateway/Installation_Requirements.md#4-network-and-ports) |
+| A wrong image tag | `not found` or `manifest unknown` | Use the tags of the chart values; remove any override of `images.<service>.tag` |
+| `dockerHub.createSecret: true` with an empty or invalid token | `unauthorized`, or an error from `auth.docker.io` | Docker Hub rejects invalid credentials instead of pulling without an account. Fix the username and token, or set `dockerHub.createSecret: false`, then run `helm upgrade`. Charts before version 1.1.1 created the Secret with an empty token by default |
 
 ### Confirm it
 
@@ -134,69 +143,56 @@ What you see when a phase is skipped:
 kubectl describe pod -n oneconnect <pod-name> | tail -30
 ```
 
-Look for `Failed to pull image ... unauthorized` or `pull access denied`.
+### The `docker-hub-credentials` Secret
 
-### How the secret works
+The pods name a pull Secret called **`docker-hub-credentials`** (`global.imagePullSecrets`), and the Builder adds it to the pods of each workspace. By default the chart does not create it, so the events show `FailedToRetrieveImagePullSecret` for `docker-hub-credentials`. **That warning is harmless:** Kubernetes pulls the public images without credentials.
 
-The chart builds a `kubernetes.io/dockerconfigjson` secret named **`docker-hub-credentials`** from these values:
+The chart creates the Secret only to pull with your own Docker Hub account:
 
 | Value | Default | Notes |
 |---|---|---|
+| `dockerHub.createSecret` | `false` | `true` creates `docker-hub-credentials` |
+| `dockerHub.username` | *(empty)* | Your Docker Hub username. Required with `createSecret: true` |
+| `dockerHub.token` | *(empty)* | Your Docker Hub access token, in `secrets.local.yaml`. Required with `createSecret: true` |
 | `dockerHub.registry` | `https://index.docker.io/v1/` | Rarely changed |
-| `dockerHub.username` | Provided by Onibex together with your token | — |
-| `dockerHub.token` | *(empty)* | **You must supply this** on every install and upgrade |
-| `dockerHub.createSecret` | `true` | Set to `false` only if you manage the secret yourself |
 
-When `createSecret` is enabled the same secret is created in **three namespaces**: `oneconnect` (platform services, Producer, Consumer), `datasynchub` (DataSyncHub), and `kafka` (the Kafka Connect deployments the Builder creates for each workspace).
-
-### Checks
+With `createSecret: true`, the same Secret is created in **three namespaces**: `oneconnect` (platform services, Producer, Consumer), `datasynchub` (DataSyncHub), and `kafka` (the Kafka Connect deployments the Builder creates for each workspace).
 
 ```bash
-# Does the secret exist in all three namespaces?
 kubectl get secret docker-hub-credentials -n oneconnect
 kubectl get secret docker-hub-credentials -n datasynchub
 kubectl get secret docker-hub-credentials -n kafka
-
-# Decode it and confirm the username and token are what you expect
-kubectl get secret docker-hub-credentials -n oneconnect \
-  -o jsonpath='{.data.\.dockerconfigjson}' | base64 -d
 ```
 
-An empty `"password":""` in the decoded output means the token was not supplied.
-
-### Fixes
-
-| Cause | Fix |
-|---|---|
-| Token not supplied | Re-run `helm upgrade` with `--set dockerHub.token=...` (and the other flags from your install, see [§8](#8-upgrades)) |
-| Token expired or was revoked | Generate a new Docker Hub PAT, then `helm upgrade` with the new value |
-| Token pasted with quotes or whitespace | Re-set it cleanly; shell quoting frequently corrupts `dckr_pat_` strings |
-| `createSecret: false` but no secret provided | Either set it to `true`, or create `docker-hub-credentials` manually in all three namespaces |
-| Secret exists but pods still fail | Delete the pods so they retry: `kubectl delete pod -n oneconnect <pod>` |
-
-After updating the token, the secret changes but running pods do not re-pull. Restart them:
-
-```bash
-kubectl rollout restart deployment -n oneconnect
-kubectl rollout restart statefulset database -n oneconnect
-kubectl rollout restart deployment -n datasynchub
-```
+After you change these values, run `helm upgrade` with your usual flags ([§8](#8-upgrades)). Pods in `ImagePullBackOff` retry on their own; to retry right away, delete them: `kubectl delete pod -n oneconnect <pod>`.
 
 ### `toomanyrequests: You have reached your pull rate limit`
 
-A few supporting components use public images: the database setup Job, `otel-collector`, the `frontend-apigateway-sync` hook, and, in the `kafka` namespace, Schema Registry and AKHQ. If many nodes share one public egress IP, Docker Hub's anonymous pull limit can apply to these.
+Docker Hub limits the pulls without an account per public IP address ([Docker Hub usage and limits](https://docs.docker.com/docker-hub/usage/)). The limit covers the OneConnect images and the supporting images from Docker Hub: the database setup Job, `otel-collector`, the `frontend-apigateway-sync` hook and, in the `kafka` namespace, Schema Registry and AKHQ. It is reached sooner when many nodes share one public egress IP, or after several reinstallations in a row.
 
-**Fix:** retry after the limit window, or point these images at a registry mirror your cluster can reach. For the hook, set `networking.loadBalancer.autoConfigureFrontend.kubectlImage` to a reachable `kubectl` image.
+**Fix:**
+
+- Wait for the limit window to pass, then delete the failing pods so they retry.
+- Or pull the OneConnect images with your own Docker Hub account. Add this to `charts/oneconnect/secrets.local.yaml` and run `helm upgrade` ([§8](#8-upgrades)):
+
+  ```yaml
+  dockerHub:
+    createSecret: true
+    username: "<your Docker Hub username>"
+    token: "<your Docker Hub access token>"
+  ```
+
+- Or point the images at a registry mirror your cluster can reach. For the hook, set `networking.loadBalancer.autoConfigureFrontend.kubectlImage` to a reachable `kubectl` image.
 
 ### When only the Producer/Consumer pods are affected
 
-Base chart images are pulled once and cached (`imagePullPolicy: IfNotPresent`). Producer and Consumer workloads are created later, when a SAP Link is created, so they are the first to use a token that has since expired.
+Base chart images are pulled once and cached (`imagePullPolicy: IfNotPresent`). Producer and Consumer workloads are created later, when a SAP Link is created, so they are the first to hit a pull problem that starts after the installation: the pull limit, or a token of your own Docker Hub account that has since expired or been revoked.
 
 ```bash
 kubectl get pods -n oneconnect | grep -Ei 'producer|consumer'
 ```
 
-If these are the only pods in `ImagePullBackOff`, refresh the token as above.
+If these are the only pods in `ImagePullBackOff`, check the causes in the table above.
 
 ---
 
@@ -264,21 +260,20 @@ kubectl get storageclass
 **Fix** — either create a storage class with the expected name, or override the names at install time with classes that exist:
 
 ```bash
-helm install oneconnect . \
+helm install oneconnect charts/oneconnect \
   --namespace oneconnect --create-namespace \
-  --values values-aws.yaml \
-  --values secrets.local.yaml \
-  --set dockerHub.token=dckr_pat_xxxxxxxxxxxx \
+  --values charts/oneconnect/values-aws.yaml \
+  --values charts/oneconnect/secrets.local.yaml \
   --set networking.loadBalancer.type=external \
   --set database.persistence.storageClass=gp2 \
   --set datasynchub.persistence.storageClassName=gp2 \
-  --timeout 15m
+  --timeout 20m
 
 # Kafka broker storage (phase 2)
-helm install kafka-platform ./kafka-platform \
-  --values kafka-platform/values.yaml \
-  --values kafka-platform/values-aws.yaml \
-  --values kafka-platform/secrets.local.yaml \
+helm install kafka-platform charts/kafka-platform \
+  --values charts/kafka-platform/values.yaml \
+  --values charts/kafka-platform/values-aws.yaml \
+  --values charts/kafka-platform/secrets.local.yaml \
   --set nodePool.storage.class=gp2 \
   --set loadBalancer.type=external
 ```
@@ -426,23 +421,26 @@ The `internal` setting adds a cloud-specific annotation (`aws-load-balancer-inte
 **Pass the same values file and flags on every upgrade.** We recommend keeping your install values in your own values file, so every upgrade uses exactly the same settings.
 
 ```bash
-helm upgrade oneconnect . \
+helm upgrade oneconnect charts/oneconnect \
   --namespace oneconnect \
-  --values values-aws.yaml \
-  --values secrets.local.yaml \
-  --set dockerHub.token=dckr_pat_xxxxxxxxxxxx \
+  --values charts/oneconnect/values-aws.yaml \
+  --values charts/oneconnect/secrets.local.yaml \
   --set networking.loadBalancer.type=external \
-  --timeout 15m
+  --set-string networking.loadBalancer.apigateway.externalIP="$GATEWAY" \
+  --set-string networking.loadBalancer.frontend.externalIP="$CONSOLE" \
+  --timeout 20m
 ```
+
+`$GATEWAY` and `$CONSOLE` are the addresses of `internal-apigateway` and `internal-frontend`. The Upgrade section of the [AWS](../Smart_Gateway/AWS/SmartGateway_Helm_Chart_AWS.md#upgrade) and [Azure](../Smart_Gateway/Azure/SmartGateway_Helm_Chart_Azure.md#upgrade) guides shows how to get them.
 
 | Point to check | Detail |
 |---|---|
-| Include `--set dockerHub.token` | The secret is rebuilt on each upgrade, so pass the token every time; otherwise new pods go into `ImagePullBackOff` ([§2](#2-imagepullbackoff--errimagepull)) |
+| Include the addresses of the API gateway and of the console | Without `networking.loadBalancer.apigateway.externalIP`, the console goes back to an internal address of the gateway during the upgrade. Without `networking.loadBalancer.frontend.externalIP`, the links in the emails point to `PENDING` |
 | Include `--set networking.loadBalancer.type=external` | The install guides use this flag. Keep `networking.loadBalancer.type` on every upgrade so the UI and API Gateway load balancers stay public |
 | Include `--values secrets.local.yaml` | The chart requires the secrets on every upgrade; use the **same** values as the first install, because the database keeps the passwords it was created with |
 | Include `--values values-<cloud>.yaml` | Keeps the cloud-specific settings (`cloudProvider`, storage classes, annotations) applied |
 | Include any other `--set` you used | For example storage class overrides ([§4](#4-persistentvolumeclaim-problems)) or `scheduling.tolerations` |
-| Include `--timeout 15m` | The post-install/post-upgrade hook runs again on every upgrade ([§9](#9-helm-reports-failed-post-install-timed-out-waiting-for-the-condition)) |
+| Include `--timeout 20m` | The post-install/post-upgrade hook runs again on every upgrade ([§9](#9-helm-reports-failed-post-install-timed-out-waiting-for-the-condition)) |
 | New image tag not taking effect | `imagePullPolicy: IfNotPresent` — force with `kubectl rollout restart deployment -n oneconnect` |
 | Existing Producer/Consumer not upgraded | They are created from the Builder's `DOCKER_IMAGE_VERSION_*` values at SAP Link creation time; existing ones keep their original tag until recreated |
 
@@ -465,7 +463,7 @@ helm history oneconnect -n oneconnect
 
 **Symptom** — `helm install` (or `helm upgrade`) ends with `Error: INSTALLATION FAILED: failed post-install: timed out waiting for the condition` (or `failed post-upgrade`), and `helm list` shows the release as `failed`. The pods themselves are often healthy.
 
-**Cause** — After installing, the chart runs the `<release>-frontend-apigateway-sync` hook Job, which waits for the `internal-apigateway` load balancer address and then configures the frontend's `NEXT_PUBLIC_API_BASE`. Install and upgrade with `--timeout 15m`, as the install guides do.
+**Cause** — After installing, the chart runs the `<release>-frontend-apigateway-sync` hook Job, which waits for the `internal-apigateway` load balancer address and then configures the frontend's `NEXT_PUBLIC_API_BASE`. Install and upgrade with `--timeout 20m`, as the install guides do.
 
 **Confirm:**
 
@@ -484,7 +482,7 @@ kubectl get svc internal-apigateway -n oneconnect
 
 **Fix:**
 
-1. If the pods are healthy and only the timeout was too short, run `helm upgrade` with your install flags and `--timeout 15m` ([§8](#8-upgrades)). The hook runs again and marks the release `deployed`.
+1. If the pods are healthy and only the timeout was too short, run `helm upgrade` with your install flags and `--timeout 20m` ([§8](#8-upgrades)). The hook runs again and marks the release `deployed`.
 2. If the hook reported `ERROR: ApiGateway LoadBalancer endpoint was not assigned`, resolve the load balancer first ([§7](#7-no-external-ip--cannot-reach-the-ui)), then run the upgrade.
 3. If the hook pod itself is in `ErrImagePull`, set `networking.loadBalancer.autoConfigureFrontend.kubectlImage` to a `kubectl` image your cluster can pull, then upgrade.
 
@@ -494,11 +492,11 @@ kubectl get svc internal-apigateway -n oneconnect
 
 ## Summary
 
-1. Give the stack **15 minutes** and always install/upgrade with `--timeout 15m` — 300-second readiness delays and the post-install hook are normal.
+1. Give the stack **20 minutes** and always install/upgrade with `--timeout 20m` — 300-second readiness delays and the post-install hook are normal.
 2. Install in order: **Strimzi → kafka-platform → oneconnect**, gating on pod readiness at each phase.
 3. The chart has **no built-in credentials**: create `secrets.local.yaml` (and `kafka-platform/secrets.local.yaml`) before installing, pass them on every install and upgrade, and keep the same values afterwards.
-4. `ImagePullBackOff` is nearly always the **Docker Hub token** — always pass `dockerHub.token`, on install and on every `helm upgrade`.
-5. **Pass the same values file and flags on every upgrade**, especially `--set networking.loadBalancer.type=external` and the token — we recommend keeping them in your own values file.
+4. The images are **public on Docker Hub**: no token is needed. `ImagePullBackOff` usually means the pull limit without an account, no access from the nodes to Docker Hub, or a wrong tag ([§2](#2-imagepullbackoff--errimagepull)). The `FailedToRetrieveImagePullSecret` warning for `docker-hub-credentials` is harmless.
+5. **Pass the same values file and flags on every upgrade**, especially `--set networking.loadBalancer.type=external` and the addresses of the API gateway and the console — we recommend keeping them in your own values file.
 6. `Pending` PVCs usually mean the **storage class** in the cloud values file does not exist in your cluster — compare with `kubectl get storageclass` and override if needed.
 7. If `auth` works but `builder`/`cwcback`/`logs`/`metrics` report `Access denied`, [re-run the database setup](#re-run-the-database-setup).
 8. Missing Producer/Consumer pods after creating a SAP Link start with the **Builder's RBAC** — see [06 §8 — The SAP Link Appears in the UI, but Its Pods Are Not Running](./06-No_Data_Reaching_Destination.md#8-the-sap-link-appears-in-the-ui-but-its-pods-are-not-running) for the full diagnosis.
