@@ -108,7 +108,7 @@ defaultAccounts:
   defaultUserPassword: "<password of poc@onibex.com>"
 ```
 
-The two `defaultAccounts` passwords are the ones you log in to the console with, so choose them instead of generating them: 12 to 64 characters, with an uppercase letter, a lowercase letter, a number and a special character. See [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md).
+The two `defaultAccounts` passwords are the ones you log in to the console with, so choose them instead of generating them: 12 to 64 characters, with an uppercase letter, a lowercase letter, a number and a special character, but without `"` or `\`: YAML treats them specially between double quotes, and the saved password would not be the one you type to log in. See [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md).
 
 **`charts/kafka-platform/secrets.local.yaml`**, only for the variant with Kafka. It protects AKHQ, the Kafka web UI:
 
@@ -219,8 +219,8 @@ http://<EXTERNAL-IP of internal-frontend>:5050
 
 1. **Log in** as the administrator, `administrator@oneconnect.com`, with the `defaultAccounts.adminPassword` of your `secrets.local.yaml` (see [Adding New Users](../Using_the_Smart_Gateway/02-Adding_New_Users.md)).
 2. **Configure the email service** if you need emails: [Configuring the Email Service](../Using_the_Smart_Gateway/01-Configuring_Email_Service_SMTP.md). Then run the [upgrade](#upgrade) once: it puts the address of the console in the links of the emails.
-3. **Create your first SAP Link**, following [Creating SAP Links](../Using_the_Smart_Gateway/03-Creating_a_SAP_Link.md):
-   - **With Kafka:** choose the existing connection, **Default Local Kafka**.
+3. **Create your first SAP Link**, following [Creating SAP Links](../Using_the_Smart_Gateway/03-Creating_a_SAP_Link.md). The administrator creates it for a user, chosen in **Users**:
+   - **With Kafka:** choose the default user, `poc@onibex.com`, and its connection **Default Local Kafka**, which belongs to the company of that user. You can also log in as `poc@onibex.com` and create the SAP Link from its own dashboard.
    - **With your own Kafka:** create a connection for Confluent Cloud or Confluent Platform. The Kafka credentials must be allowed to create topics. Confluent Cloud requires 3 replicas: set **Number of replicas** to 3.
 4. **Configure SAP** with the address of the SAP Link (an RFC destination of type G in transaction `SM59`). See the SAP side in the [Installation Requirements](../Installation_Requirements.md#5-on-the-sap-side).
 

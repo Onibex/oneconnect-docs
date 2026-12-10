@@ -236,7 +236,7 @@ Confirm from the sender's log (`ERROR sending logs`).
 
 **Fix**
 
-1. Choose one token value and set it as `appSecrets.softToken` in `secrets.local.yaml` (or as the `soft-token` key of the Secret named in `appSecrets.existingSecret`).
+1. Choose one token value and set it as `appSecrets.softToken` in `charts/oneconnect/secrets.local.yaml` (or as the `soft-token` key of the Secret named in `appSecrets.existingSecret`).
 2. Run `helm upgrade` with your usual values files. The chart passes that single value to the API Gateway (`AUTH_SOFTAUTHTOKEN`) and to the Builder (`ONECONNECT_SOFTTOKEN`), so both always match.
 3. The Builder gives the token to the Producer and Consumer of the SAP Links it deploys. Producers and Consumers created **before** the change keep the old value: set `ONECONNECT_SOFTSECURITYTOKEN` on them to the new value, or recreate the SAP Link.
 4. Restart the workloads you changed ([§8](#8-credential-change-checklist)).
@@ -302,7 +302,7 @@ For granting an existing user access to a SAP Link (a permissions topic), see [S
 
 Configuration is read at **startup**. Restart the workload after changing a value so it takes effect.
 
-Values that come from the chart secrets (`database.*` passwords, `appSecrets.jwtSecret`, `appSecrets.softToken`, `appSecrets.emailPassword`) are changed in `secrets.local.yaml` (or in your own Secret) followed by `helm upgrade`. Database passwords are an exception: the database keeps the passwords it was created with, so change them in the database as well.
+Values that come from the chart secrets (`database.*` passwords, `appSecrets.jwtSecret`, `appSecrets.softToken`, `appSecrets.emailPassword`) are changed in `charts/oneconnect/secrets.local.yaml` (or in your own Secret) followed by `helm upgrade`. Database passwords are an exception: the database keeps the passwords it was created with, so change them in the database as well.
 
 | Changed | Restart |
 |---|---|

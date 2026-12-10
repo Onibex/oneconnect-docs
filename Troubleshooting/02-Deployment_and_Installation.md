@@ -31,7 +31,7 @@ A pod is only a problem if it is `CrashLoopBackOff`, `ImagePullBackOff`, `Pendin
 
 ### Missing required values
 
-Every install uses the same set of flags, run from the root folder of the `oneconnect-deployment` repository. For public access, the install guides expose the UI with `networking.loadBalancer.type=external`:
+Every install uses the same set of flags, run from the root folder of the `oneconnect-deployment` repository. For public access, the install guides expose the UI with `networking.loadBalancer.type=external` and, on EKS, the `internet-facing` annotation ([AWS guide](../Smart_Gateway/AWS/SmartGateway_Helm_Chart_AWS.md#6-install-oneconnect)):
 
 ```bash
 helm install oneconnect charts/oneconnect \
@@ -39,6 +39,7 @@ helm install oneconnect charts/oneconnect \
   --values charts/oneconnect/values-aws.yaml \
   --values charts/oneconnect/secrets.local.yaml \
   --set networking.loadBalancer.type=external \
+  --set-string 'networking.loadBalancer.annotations.service\.beta\.kubernetes\.io/aws-load-balancer-scheme=internet-facing' \
   --timeout 20m
 ```
 
@@ -64,10 +65,10 @@ Error: INSTALLATION FAILED: execution error at (oneconnect/templates/secrets.yam
 | `appSecrets.softToken is required (or set appSecrets.existingSecret)` | `appSecrets.softToken` |
 | `defaultAccounts.adminPassword is required: ...` / `defaultAccounts.defaultUserPassword is required: ...` (chart 1.1.1 or later) | The passwords of the two accounts of the console, `administrator@oneconnect.com` and `poc@onibex.com` (see [Adding New Users](../Smart_Gateway/Using_the_Smart_Gateway/02-Adding_New_Users.md)). They are needed also with `appSecrets.existingSecret` |
 | `defaultAccounts.... must have 12 to 64 characters (at most 72 bytes), with an uppercase letter, ...` | A password that follows those rules, the same as in the console |
-| `akhq.security.jwtSecret is required` (kafka-platform) | `akhq.security.jwtSecret` in `kafka-platform/secrets.local.yaml` |
+| `akhq.security.jwtSecret is required` (kafka-platform) | `akhq.security.jwtSecret` in `charts/kafka-platform/secrets.local.yaml` |
 | `akhq.security.users[].password (SHA-256) is required` (kafka-platform) | The SHA-256 of the AKHQ admin password (`echo -n 'pwd' \| sha256sum`) |
 
-**Fix** — add `--values secrets.local.yaml` (or `--values kafka-platform/secrets.local.yaml` for `kafka-platform`) to the command, or set `database.existingSecret` / `appSecrets.existingSecret` to Secrets you created.
+**Fix** — add `--values charts/oneconnect/secrets.local.yaml` (or `--values charts/kafka-platform/secrets.local.yaml` for `kafka-platform`) to the command, or set `database.existingSecret` / `appSecrets.existingSecret` to Secrets you created.
 
 ### Render the templates without installing
 
@@ -155,7 +156,7 @@ The chart creates the Secret only to pull with your own Docker Hub account:
 |---|---|---|
 | `dockerHub.createSecret` | `false` | `true` creates `docker-hub-credentials` |
 | `dockerHub.username` | *(empty)* | Your Docker Hub username. Required with `createSecret: true` |
-| `dockerHub.token` | *(empty)* | Your Docker Hub access token, in `secrets.local.yaml`. Required with `createSecret: true` |
+| `dockerHub.token` | *(empty)* | Your Docker Hub access token, in `charts/oneconnect/secrets.local.yaml`. Required with `createSecret: true` |
 | `dockerHub.registry` | `https://index.docker.io/v1/` | Rarely changed |
 
 With `createSecret: true`, the same Secret is created in **three namespaces**: `oneconnect` (platform services, Producer, Consumer), `datasynchub` (DataSyncHub), and `kafka` (the Kafka Connect deployments the Builder creates for each workspace).
@@ -267,17 +268,18 @@ helm install oneconnect charts/oneconnect \
   --values charts/oneconnect/values-aws.yaml \
   --values charts/oneconnect/secrets.local.yaml \
   --set networking.loadBalancer.type=external \
+  --set-string 'networking.loadBalancer.annotations.service\.beta\.kubernetes\.io/aws-load-balancer-scheme=internet-facing' \
   --set database.persistence.storageClass=gp2 \
   --set datasynchub.persistence.storageClassName=gp2 \
   --timeout 20m
 
 # Kafka broker storage (phase 2)
 helm install kafka-platform charts/kafka-platform \
+  --namespace kafka \
   --values charts/kafka-platform/values.yaml \
   --values charts/kafka-platform/values-aws.yaml \
   --values charts/kafka-platform/secrets.local.yaml \
-  --set nodePool.storage.class=gp2 \
-  --set loadBalancer.type=external
+  --set nodePool.storage.class=gp2
 ```
 
 > ⚠️ Set `datasynchub.persistence.storageClassName` to a real class name rather than an empty string. Storage class settings on an existing PVC cannot be changed by `helm upgrade`; if a PVC was already created with an unavailable class, delete the `Pending` PVC (it holds no data yet) and run the upgrade with the corrected value.
@@ -378,7 +380,7 @@ While MariaDB is not ready, the `wait-for-database` init container prints `ERROR
 | MariaDB pod `Pending` | PVC unbound | See [§4](#4-persistentvolumeclaim-problems) |
 | `auth`/`builder`/`cwcback`/`logs`/`metrics` in `Init:0/1` → `Init:Error` while MariaDB is not yet ready | MariaDB still starting | Wait; the init containers retry and continue once MariaDB is `1/1` |
 | Init containers keep failing and the `database-config` log shows `ERROR: Database did not become ready in time` while `database-0` is `Running`, after a reinstall | The `data-database-0` volume from a previous install was kept and holds the passwords from that install | Install with the same `database.rootPassword` / `database.password` as the original install, or (if the data is not needed) delete PVC `data-database-0` before reinstalling |
-| `Access denied for user` in the `auth` logs | `database-secret` does not match the credentials stored in the database, for example because `secrets.local.yaml` changed after the first install | Confirm the values in `database-secret`, or set the password in the database to match |
+| `Access denied for user` in the `auth` logs | `database-secret` does not match the credentials stored in the database, for example because `charts/oneconnect/secrets.local.yaml` changed after the first install | Confirm the values in `database-secret`, or set the password in the database to match |
 | MariaDB restarts repeatedly (`OOMKilled`) | Memory limit too low | Raise `database.resources.limits.memory` |
 | MariaDB restarts with `Liveness probe failed` during its first start | First-time initialization on a slow disk | Raise `database.livenessProbe.initialDelaySeconds` |
 | After upgrading from an older chart (MySQL 8, objects named `mysql`), the platform starts with empty databases | The new chart creates a new `database-0` with a new `data-database-0` volume; the old `mysql-0` data (`data-mysql-0`) is not reused, because MariaDB cannot open a MySQL 8 volume | Install in a new namespace. To keep the data, export it from the old installation with a dump and import it into the new one; delete the old `data-mysql-0` PVC only when the data is no longer needed |
@@ -402,8 +404,8 @@ http://<EXTERNAL-IP of internal-frontend>:5050
 | Symptom | Cause | Fix |
 |---|---|---|
 | `EXTERNAL-IP` stays `<pending>` | No cloud LoadBalancer controller, quota reached, or (EKS) subnets not tagged for load balancers | Install the cloud provider's load balancer controller; check `kubectl get events -n oneconnect` for `SyncLoadBalancerFailed` |
-| IP assigned but unreachable from the internet | LoadBalancer provisioned as internal | Install/upgrade with `--set networking.loadBalancer.type=external`, as the install guides do |
-| Reachable from the VPC only — intended | `networking.loadBalancer.type: internal` (the values default) | Connect from inside the network or via VPN, or use `external` |
+| IP assigned but unreachable from the internet | LoadBalancer provisioned as internal | Install/upgrade with `--set networking.loadBalancer.type=external` and, on EKS, the `internet-facing` annotation, as the install guides do ([AWS](../Smart_Gateway/AWS/SmartGateway_Helm_Chart_AWS.md#6-install-oneconnect)) |
+| Reachable from the VPC only — intended | `networking.loadBalancer.type: internal` (the values default) | Connect from inside the network or via VPN, or use `external` (on EKS, with the `internet-facing` annotation) |
 | IP reachable, page does not load | The UI listens on port `5050` | Use `:5050`, not `:80` |
 | UI loads, but login or API calls do not reach the API Gateway | The `frontend-apigateway-sync` hook has not yet set the frontend's API address | See [§9](#9-helm-reports-failed-post-install-timed-out-waiting-for-the-condition) |
 
@@ -414,7 +416,7 @@ kubectl get events -n oneconnect --sort-by=.lastTimestamp | tail -20
 
 The `internal` setting adds a cloud-specific annotation (`aws-load-balancer-internal`, `azure-load-balancer-internal`, or `networking.gke.io/load-balancer-type`). Switching to `external` removes it. The annotation is chosen from `cloudProvider`, which is set by the cloud values file — always include `--values values-<cloud>.yaml` so the annotation for your cloud is applied.
 
-> 💡 Control internal vs. external through `networking.loadBalancer.type` only. The chart manages the internal-load-balancer annotations itself, so adding them under `networking.loadBalancer.annotations` has no effect.
+> 💡 Control internal vs. external through `networking.loadBalancer.type`. On EKS, public access also needs the `aws-load-balancer-scheme: internet-facing` annotation under `networking.loadBalancer.annotations`, as in the [AWS guide](../Smart_Gateway/AWS/SmartGateway_Helm_Chart_AWS.md#6-install-oneconnect): with the AWS Load Balancer Controller, `external` alone gives an internal NLB. The chart manages the internal-load-balancer annotations itself, so adding them under `networking.loadBalancer.annotations` has no effect.
 
 ---
 
@@ -428,6 +430,7 @@ helm upgrade oneconnect charts/oneconnect \
   --values charts/oneconnect/values-aws.yaml \
   --values charts/oneconnect/secrets.local.yaml \
   --set networking.loadBalancer.type=external \
+  --set-string 'networking.loadBalancer.annotations.service\.beta\.kubernetes\.io/aws-load-balancer-scheme=internet-facing' \
   --set-string networking.loadBalancer.apigateway.externalIP="$GATEWAY" \
   --set-string networking.loadBalancer.frontend.externalIP="$CONSOLE" \
   --timeout 20m
@@ -438,8 +441,8 @@ helm upgrade oneconnect charts/oneconnect \
 | Point to check | Detail |
 |---|---|
 | Include the addresses of the API gateway and of the console | Without `networking.loadBalancer.apigateway.externalIP`, the console goes back to an internal address of the gateway during the upgrade. Without `networking.loadBalancer.frontend.externalIP`, the links in the emails point to `PENDING` |
-| Include `--set networking.loadBalancer.type=external` | The install guides use this flag. Keep `networking.loadBalancer.type` on every upgrade so the UI and API Gateway load balancers stay public |
-| Include `--values secrets.local.yaml` | The chart requires the secrets on every upgrade; use the **same** values as the first install, because the database keeps the passwords it was created with |
+| Include `--set networking.loadBalancer.type=external` and, on EKS, the `internet-facing` annotation | The install guides use them ([AWS](../Smart_Gateway/AWS/SmartGateway_Helm_Chart_AWS.md#upgrade)). Keep them on every upgrade so the UI and API Gateway load balancers stay public |
+| Include `--values charts/oneconnect/secrets.local.yaml` | The chart requires the secrets on every upgrade; use the **same** values as the first install, because the database keeps the passwords it was created with |
 | Include `--values values-<cloud>.yaml` | Keeps the cloud-specific settings (`cloudProvider`, storage classes, annotations) applied |
 | Include any other `--set` you used | For example storage class overrides ([§4](#4-persistentvolumeclaim-problems)) or `scheduling.tolerations` |
 | Include `--timeout 20m` | The post-install/post-upgrade hook runs again on every upgrade ([§9](#9-helm-reports-failed-post-install-timed-out-waiting-for-the-condition)) |
@@ -496,9 +499,9 @@ kubectl get svc internal-apigateway -n oneconnect
 
 1. Give the stack **20 minutes** and always install/upgrade with `--timeout 20m` — 300-second readiness delays and the post-install hook are normal.
 2. Install in order: **Strimzi → kafka-platform → oneconnect**, gating on pod readiness at each phase.
-3. The chart has **no built-in credentials**: create `secrets.local.yaml` (and `kafka-platform/secrets.local.yaml`) before installing, pass them on every install and upgrade, and keep the same values afterwards.
+3. The chart has **no built-in credentials**: create `charts/oneconnect/secrets.local.yaml` (and `charts/kafka-platform/secrets.local.yaml`) before installing, pass them on every install and upgrade, and keep the same values afterwards.
 4. The images are **public on Docker Hub**: no token is needed. `ImagePullBackOff` usually means the pull limit without an account, no access from the nodes to Docker Hub, or a wrong tag ([§2](#2-imagepullbackoff--errimagepull)). The `FailedToRetrieveImagePullSecret` warning for `docker-hub-credentials` is harmless.
-5. **Pass the same values file and flags on every upgrade**, especially `--set networking.loadBalancer.type=external` and the addresses of the API gateway and the console — we recommend keeping them in your own values file.
+5. **Pass the same values file and flags on every upgrade**, especially `--set networking.loadBalancer.type=external` (and, on EKS, the `internet-facing` annotation) and the addresses of the API gateway and the console — we recommend keeping them in your own values file.
 6. `Pending` PVCs usually mean the **storage class** in the cloud values file does not exist in your cluster — compare with `kubectl get storageclass` and override if needed.
 7. If `auth` works but `builder`/`cwcback`/`logs`/`metrics` report `Access denied`, [re-run the database setup](#re-run-the-database-setup).
 8. Missing Producer/Consumer pods after creating a SAP Link start with the **Builder's RBAC** — see [06 §8 — The SAP Link Appears in the UI, but Its Pods Are Not Running](./06-No_Data_Reaching_Destination.md#8-the-sap-link-appears-in-the-ui-but-its-pods-are-not-running) for the full diagnosis.
