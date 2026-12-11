@@ -1,6 +1,6 @@
 # Creating SAP Links on the Smart Gateway Platform
 
-> 📌 **Note:** Each account and user has the ability to create SAP Connectors in their designated environment. The following steps show how a SAP Connector is created from an **administrator account**. Non-administrator users can also create SAP Connectors in their environment following these same steps.
+> 📌 **Note:** Each account and user has the ability to create SAP Links in their designated environment. The following steps show how a SAP Link is created from an **administrator account**. Non-administrator users can also create SAP Links in their environment following these same steps.
 
 ---
 
@@ -15,35 +15,35 @@ Enter the Smart Gateway platform with your **username** and **password**.
 
 Go to the **"USERS"** section, accessible from the menu button in the upper-left corner (the icon with three horizontal lines).
 
-Click on the name of the user you want to assign the new SAP Connector to, or click the right-pointing arrow in the **"Actions"** column.
+Click on the name of the user you want to assign the new SAP Link to, or click the right-pointing arrow in the **"Actions"** column.
 <img width="1308" height="305" alt="image" src="https://github.com/user-attachments/assets/ff0b56cf-e083-493c-b44f-3f60fb24c3b7" />
 
 ---
 
-## Step 3: Add a New SAP Connector
+## Step 3: Add a New SAP Link
 
-Select the **"SAP Links"** option and click the **"Add SAP Link"** button.
+Select the **"SAP Links"** tab and click the **"Add SAP Link"** button.
 <img width="1363" height="432" alt="image" src="https://github.com/user-attachments/assets/1b4b4b80-b9af-436f-9ffb-cdca97d69422" />
 
-The process of creating an SAP Connector consists of **4 stages**:
+The process of creating a SAP Link consists of **4 stages**:
 
-1. Definition of the SAP Connector.
+1. Create SAP Link.
 2. Connection Details.
 3. Topic Settings.
 4. Advanced Settings.
 
 ---
 
-## Stage 1: SAP Connector Definition
+## Stage 1: Create SAP Link
 
 Fill in the following information:
 
 | Field | Description |
 |---|---|
-| **SAP Connector Name (Topic Prefix)** | The name used to identify the connector. Also serves as the prefix for every topic sent through it. |
-| **SAP Environment** | The SAP environment to which this connector will be added. |
-| **SAP Connector Username** | The username used in the SAP RFC configuration. |
-| **SAP Connector Password** | The password for the previously created user. Used in the SAP RFC configuration. |
+| **SAP Link Name (Topic Prefix)** | The name used to identify the SAP Link. Also serves as the prefix for every topic sent through it. |
+| **SAP Environment** | The SAP environment to which this SAP Link will be added. |
+| **SAP Link User Name** | The username used in the SAP RFC configuration. |
+| **SAP Link Password** | The password for the previously created user. Used in the SAP RFC configuration. |
 
 > ⚠️ **Important:** Save the username and password information carefully, as these **cannot be changed later**. Neither you nor the Onibex team will be able to access the password once it has been created.
 >
@@ -56,7 +56,7 @@ After adding the required information, click **"Next"**.
 
 ## Stage 2: Connection Details
 
-In the **Connection Details** section, you will configure how the SAP Connector communicates with your Kafka environment.
+In the **Connection Details** section, you will configure how the SAP Link communicates with your Kafka environment.
 
 ### Using an existing connection
 
@@ -68,7 +68,7 @@ If the user already has Kafka connections, the section shows **Connect using an 
 
 Before entering the Kafka connection parameters, you must create a **Secret** that will store the connection details.
 
-> ℹ️ **Reusable Resources:** Connection details are stored as **secure secrets**. Once created, a secret can be **reused across different workspaces or components**, for example when creating a new SAP Link or a new SAP Connector, without having to re-enter the connection parameters.
+> ℹ️ **Reusable Resources:** Connection details are stored as **secure secrets**. Once created, a secret can be **reused across different SAP Links or components**, for example when creating a new SAP Link, without having to re-enter the connection parameters.
 
 Fill in the following fields under **New Secret Details**:
 
@@ -123,7 +123,7 @@ The system will automatically populate some default values, which can be modifie
 
 | Field | Description |
 |---|---|
-| **Number of partitions** | The number of partitions for each Kafka topic created by the connector. |
+| **Number of partitions** | The number of partitions for each Kafka topic created by the SAP Link. |
 | **Number of replicas** | The replication factor for each Kafka topic. |
 | **Retention period (in days)** | How long messages are retained in each topic before being deleted. |
 <img width="816" height="318" alt="image" src="https://github.com/user-attachments/assets/13b13c4d-ce30-44a5-8432-5da28824a570" />
@@ -132,33 +132,33 @@ The system will automatically populate some default values, which can be modifie
 
 ## Stage 4: Advanced Settings
 
-In the **Advanced Settings** section, select the desired resources for the SAP Connector container:
+In the **Advanced Settings** section, select the resources of each Producer and Consumer pod of the SAP Link:
 
 | Setting | Description |
 |---|---|
-| **Request CPU** | The guaranteed CPU allocation for the connector container. |
-| **Request Memory** | The guaranteed memory allocation for the connector container. |
-| **Limit CPU** | The maximum CPU the connector container can consume. |
-| **Limit Memory** | The maximum memory the connector container can consume. |
+| **Request CPU** | The guaranteed CPU allocation for each pod. |
+| **Request Memory** | The guaranteed memory allocation for each pod. |
+| **Limit CPU** | The maximum CPU each pod can consume. |
+| **Limit Memory** | The maximum memory each pod can consume. |
 
-Click **"Finish"** to complete the process. You will be redirected to the **"Users"** section, where the new SAP Connector has been created.
+Click **"Finish"** to complete the process. You will be redirected to the **"Users"** section, where the new SAP Link has been created.
 
 <img width="813" height="324" alt="image" src="https://github.com/user-attachments/assets/fe50ac87-d096-4a25-9632-06bd27a823b5" />
 
 ---
 
-## Step 4: Access the New SAP Connector
+## Step 4: Access the New SAP Link
 
-To access your new SAP Connector:
+To access your new SAP Link:
 
 1. Click on the **username** or the **action button**.
-2. Navigate to the **"SAP Connectors"** section.
-3. You will see a list with your new connector. Click the **"GO"** button to access it.
+2. Open the **"SAP Links"** tab.
+3. You will see a list with your new SAP Link. Click the **"GO"** button to access it.
 <img width="1360" height="384" alt="image" src="https://github.com/user-attachments/assets/d9b3ddfd-004e-4122-ae2f-51c1e3ac4df8" />
 
 Here, you can:
 
-- View information related to your SAP Connector.
+- View information related to your SAP Link.
 - Retrieve the **URL needed for the RFC connection in SAP**.
 <img width="1149" height="591" alt="image" src="https://github.com/user-attachments/assets/50626a99-0b8b-4f47-8fb0-d90c349daaf0" />
 
@@ -170,14 +170,14 @@ Here, you can:
 
 ## Summary
 
-The complete workflow for creating an SAP Connector is:
+The complete workflow for creating a SAP Link is:
 
 1. Log in to the Smart Gateway platform.
 2. Navigate to **Users** and select the target user.
-3. Go to **SAP Connectors → Add SAP Connector**.
-4. **Stage 1:** Define the connector name, environment, username, and password.
+3. Go to **SAP Links → Add SAP Link**.
+4. **Stage 1:** Define the SAP Link name, environment, user name, and password.
 5. **Stage 2:** Choose an existing connection, or configure a Confluent Cloud or Confluent Platform connection.
 6. **Stage 3:** Set the topic partitions, replicas, and retention.
 7. **Stage 4:** Set the container CPU and memory resources.
 8. Click **Finish**.
-9. Access the connector to retrieve the RFC URL for SAP.
+9. Open the SAP Link to retrieve the RFC URL for SAP.

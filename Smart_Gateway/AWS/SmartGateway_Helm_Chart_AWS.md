@@ -66,7 +66,7 @@ git clone https://github.com/Onibex/oneconnect-deployment.git
 cd oneconnect-deployment
 ```
 
-Without git, download the repository from GitHub with **Code → Download ZIP** and unzip it.
+Without git, download the repository from GitHub with **Code → Download ZIP** and unzip it. If you already cloned it to create the cluster, use that clone.
 
 **Run every command of the next steps from the root folder of the repository.** The charts are in `charts/oneconnect` and `charts/kafka-platform`, version 1.1.1, and the image versions are set in their values.
 
@@ -108,10 +108,10 @@ akhq:
 To get the SHA-256 of the AKHQ admin password (on macOS, use `shasum -a 256` instead of `sha256sum`):
 
 ```bash
-printf '%s' 'your-akhq-password' | sha256sum
+printf '%s' 'your-akhq-password' | sha256sum | cut -d' ' -f1
 ```
 
-Keep both files safe, and never commit or share them: every `helm upgrade` needs the same values. To use your own secret manager instead, see [Missing required secrets](../../Troubleshooting/02-Deployment_and_Installation.md#missing-required-secrets).
+Keep both files safe, and never commit or share them: every `helm upgrade` needs them. The second file keeps only the hash of the AKHQ password, so keep the password itself in a password manager. To use your own secret manager instead, see [Missing required secrets](../../Troubleshooting/02-Deployment_and_Installation.md#missing-required-secrets).
 
 ---
 
@@ -155,7 +155,7 @@ The nodes must be able to reach your Kafka and its Schema Registry. Confluent Cl
 
 Choose how the console is reached, as decided in the [Installation Requirements](../Installation_Requirements.md#1-decisions-to-make-first):
 
-- **Public:** run the command as it is. The console and the API gateway get internet-facing Network Load Balancers.
+- **Public:** run the command as it is. The console and the API gateway get internet-facing Network Load Balancers. The SAP Links stay internal: see [Known Limitations](../Known_Limitations.md#access-and-network).
 - **Internal:** remove the two `networking.loadBalancer` lines. The load balancers are internal, and the console is reached only from networks connected to the VPC.
 
 ```bash
@@ -169,7 +169,7 @@ helm install oneconnect charts/oneconnect -n oneconnect --create-namespace \
 
 **With your own Kafka**, add `--set defaultLocalKafka.enabled=false`. Without it, the console offers the connection `default-local-kafka`, which points to a Kafka that does not exist.
 
-The services take about 5 minutes to become ready. Then a job connects the console to the API gateway, and Helm returns when the job ends. If something fails or takes longer, see [Troubleshooting: Deployment and Installation](../../Troubleshooting/02-Deployment_and_Installation.md).
+The services take about 5 minutes to become ready. Then a job connects the console to the API gateway, and Helm returns when the job ends. The job also restarts the API gateway, which is ready about 5 minutes later. If something fails or takes longer, see [Troubleshooting: Deployment and Installation](../../Troubleshooting/02-Deployment_and_Installation.md).
 
 ---
 
@@ -185,7 +185,7 @@ kubectl -n oneconnect get svc internal-frontend internal-apigateway
 | Pods in `oneconnect` | All `Running`, and the jobs `Completed` | The same |
 | `kubectl -n kafka get pods` | Kafka, Schema Registry and AKHQ `Running` | No pods |
 
-The `EXTERNAL-IP` of `internal-frontend` is the address of the console. On AWS it is a DNS name that ends in `elb.amazonaws.com`. Open it on port 5050:
+The `EXTERNAL-IP` of `internal-frontend` is the address of the console. On AWS it is a DNS name that ends in `elb.amazonaws.com`. With public access too, the services keep the names `internal-…`, and so do their load balancers in the AWS console (`k8s-oneconne-internal-…`), but they are `internet-facing`. Open it on port 5050:
 
 ```
 http://<EXTERNAL-IP of internal-frontend>:5050
@@ -198,7 +198,7 @@ http://<EXTERNAL-IP of internal-frontend>:5050
 3. **Create your first SAP Link**, following [Creating SAP Links](../Using_the_Smart_Gateway/03-Creating_a_SAP_Link.md). The administrator creates it for a user, chosen in **Users**:
    - **With Kafka:** choose the default user, `poc@onibex.com`, and its connection `default-local-kafka`. You can also log in as `poc@onibex.com` and create the SAP Link from its own dashboard.
    - **With your own Kafka:** create a connection for Confluent Cloud or Confluent Platform, with credentials that can create topics. Confluent Cloud requires 3 replicas: set **Number of replicas** to 3.
-4. **Configure SAP** with the address of the SAP Link (an RFC destination of type G in transaction `SM59`). See the SAP side in the [Installation Requirements](../Installation_Requirements.md#5-on-the-sap-side).
+4. **Configure SAP** with the address of the SAP Link (an RFC destination of type G in transaction `SM59`). On EKS that address is internal, so SAP needs a private connection to the VPC. See the SAP side in the [Installation Requirements](../Installation_Requirements.md#5-on-the-sap-side).
 
 ### AKHQ, the Kafka web UI
 
@@ -246,7 +246,7 @@ kubectl delete ns oneconnect kafka datasynchub --ignore-not-found --wait=true
 kubectl get pv    # must be empty
 ```
 
-The two `kubectl delete` commands remove what `helm uninstall` leaves: the load balancer of each SAP Link, and the `datasynchub` namespace with its volume. With your own Kafka, Helm reports that `kafka-platform` and `strimzi-operator` do not exist, and nothing else happens.
+The two `kubectl delete` commands remove what `helm uninstall` leaves: the load balancers of each SAP Link and of its Ask SAP and SAP OTel Bridge endpoints, and the `datasynchub` namespace. With your own Kafka, Helm reports that `kafka-platform` and `strimzi-operator` do not exist, and nothing else happens.
 
 Then delete the cluster with Terraform, as described in [Destroy](https://github.com/Onibex/oneconnect-deployment/blob/main/terraform/aws/README.md#destroy).
 

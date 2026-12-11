@@ -102,10 +102,10 @@ akhq:
 To get the SHA-256 of the AKHQ admin password:
 
 ```bash
-printf '%s' 'your-akhq-password' | sha256sum
+printf '%s' 'your-akhq-password' | sha256sum | cut -d' ' -f1
 ```
 
-Keep both files safe, and never commit or share them: every `helm upgrade` needs the same values. To use your own secret manager instead, see [Missing required secrets](../../Troubleshooting/02-Deployment_and_Installation.md#missing-required-secrets).
+Keep both files safe, and never commit or share them: every `helm upgrade` needs them. The second file keeps only the hash of the AKHQ password, so keep the password itself in a password manager. To use your own secret manager instead, see [Missing required secrets](../../Troubleshooting/02-Deployment_and_Installation.md#missing-required-secrets).
 
 ---
 
@@ -162,7 +162,7 @@ helm install oneconnect charts/oneconnect -n oneconnect --create-namespace \
 
 **With your own Kafka**, add `--set defaultLocalKafka.enabled=false`. Without it, the console offers the connection `default-local-kafka`, which points to a Kafka that does not exist.
 
-The services take about 5 minutes to become ready. Then a job connects the console to the API gateway, and Helm returns when the job ends. If something fails or takes longer, see [Troubleshooting: Deployment and Installation](../../Troubleshooting/02-Deployment_and_Installation.md).
+The services take about 5 minutes to become ready. Then a job connects the console to the API gateway, and Helm returns when the job ends. The job also restarts the API gateway, which is ready about 5 minutes later. If something fails or takes longer, see [Troubleshooting: Deployment and Installation](../../Troubleshooting/02-Deployment_and_Installation.md).
 
 ---
 
@@ -236,7 +236,7 @@ kubectl delete ns oneconnect kafka datasynchub --ignore-not-found --wait=true
 kubectl get pv    # must be empty
 ```
 
-The two `kubectl delete` commands remove what `helm uninstall` leaves: the load balancer of each SAP Link, and the `datasynchub` namespace with its volume. With your own Kafka, Helm reports that `kafka-platform` and `strimzi-operator` do not exist, and nothing else happens.
+The two `kubectl delete` commands remove what `helm uninstall` leaves: the load balancers of each SAP Link and of its Ask SAP and SAP OTel Bridge endpoints, and the `datasynchub` namespace. With your own Kafka, Helm reports that `kafka-platform` and `strimzi-operator` do not exist, and nothing else happens.
 
 If the AKS cluster was created only for OneConnect, delete it afterwards.
 

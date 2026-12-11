@@ -16,7 +16,7 @@ For the decisions, permissions, quotas and network ports needed before installin
 |---|---|---|
 | **Worker nodes** | EC2 `m6a.xlarge` | 2 nodes, 4 vCPU / 16 GB RAM each. |
 | **Control plane** | Amazon EKS | Managed control plane. |
-| **Storage** | EBS `gp3` SSD | 260 GiB with the Terraform of the repository: two 100 GiB node disks and 60 GiB of persistent volumes (database 20 GiB, DataSyncHub 10 GiB and Kafka 30 GiB). |
+| **Storage** | EBS `gp3` SSD | 250 GiB with the Terraform of the repository: two 100 GiB node disks and 50 GiB of persistent volumes (database 20 GiB and Kafka 30 GiB). |
 | **Networking** | NAT Gateway, Load Balancer | NAT Gateway, Load Balancer, data transfer, and associated network consumption. |
  
 ---
@@ -27,7 +27,7 @@ For the decisions, permissions, quotas and network ports needed before installin
 |---|---|---|
 | **Worker nodes** | VM `Standard_D4ds_v5` | 2 nodes, 4 vCPU / 16 GB RAM each. |
 | **Control plane** | Azure Kubernetes Service (AKS) | Managed control plane. |
-| **Storage** | Managed Disk (Premium SSD) | 60 GiB of persistent volumes (database 20 GiB, DataSyncHub 10 GiB and Kafka 30 GiB), plus the OS disk of each node. |
+| **Storage** | Managed Disk (Premium SSD) | 50 GiB of persistent volumes (database 20 GiB and Kafka 30 GiB), plus the OS disk of each node. |
 | **Networking** | NAT Gateway, Azure Load Balancer | NAT Gateway, Load Balancer, data transfer, and associated network consumption. |
  
 ---
