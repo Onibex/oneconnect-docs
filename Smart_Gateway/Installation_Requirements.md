@@ -17,8 +17,8 @@ Reference times:
 | Decision | What to define | Why it matters |
 |---|---|---|
 | **Cloud and region** | AWS or Azure, and the region | The region is fixed. Changing it later means reinstalling |
-| **Network range** | A private range, ideally a `/16` and at least a `/20`, that none of your networks use. **On AWS, if your policy does not allow a new VPC or a range that large**, the installation can use a VPC you already have ([section 2](#2-on-aws)) | If it overlaps your networks, SAP cannot reach the cluster through a VPN or a peering |
-| **Type of access** | Internal (recommended) or public | **Internal:** reached only from your private network, which must be connected to the network of the cluster (VPN, peering, Transit Gateway or ExpressRoute). **Public:** reached from the internet. **On Azure, the address of each SAP Link is public in both cases** (see [section 3](#3-on-azure)) |
+| **Network range** | A private range, ideally a `/16` and at least a `/20`, that none of your networks use. On AWS, the Terraform uses `10.150.0.0/16` unless you choose another: confirm that none of your networks use it. **On AWS, if your policy does not allow a new VPC or a range that large**, the installation can use a VPC you already have, with no new range ([section 2](#2-on-aws)) | If it overlaps your networks, SAP cannot reach the cluster through a VPN or a peering |
+| **Type of access** | Internal (recommended) or public | **Internal:** reached only from your private network, which must be connected to the network of the cluster (VPN, peering, Transit Gateway or ExpressRoute). **Public:** reached from the internet. **On AWS, the address of each SAP Link is internal in both cases** (see [Known Limitations](./Known_Limitations.md#access-and-network)). **On Azure, it is public in both cases** (see [section 3](#3-on-azure)) |
 | **Domain and HTTPS** (optional) | The domain or subdomain, and who issues the certificate | The Helm charts 1.1.x do not configure them. Onibex configures them as part of an implementation; they need a DNS record and a certificate. See [Known Limitations](./Known_Limitations.md#access-and-network) |
 | **Contacts** | The people in charge of the cloud, the network and SAP | To coordinate access, connectivity and the SAP configuration |
 
@@ -29,12 +29,18 @@ Reference times:
 **Access**
 
 - An IAM user or role with administrator permissions in the account, **able to create IAM roles**. It creates the network, the cluster and the roles that the components need.
-- **AWS CloudShell** in the chosen region. The infrastructure can be created from there, with nothing to install on your machines.
+- **Where to run Terraform:** AWS CloudShell in the chosen region, with nothing to install, or a workstation with Terraform 1.5 or later and the AWS CLI.
 
-**Quotas in the region**
+**Quotas in the region**, over what the account already uses there:
 
-- Standard On-Demand vCPUs (families A, C, D, H, I, M, R, T and Z): at least 8, or 16 to grow to 4 nodes.
-- One Elastic IP address, for the NAT gateway. It is not needed with a VPC of yours.
+- Standard On-Demand vCPUs (families A, C, D, H, I, M, R, T and Z): 8 free, or 16 to grow to 4 nodes. The instances already running in the region use part of the quota; the Service Quotas console shows its utilization.
+- One free Elastic IP address, for the NAT gateway. It is not needed with a VPC of yours. The addresses that AWS manages for a service, such as a load balancer, do not use the quota: count only those without `ServiceManaged`.
+
+```bash
+aws service-quotas get-service-quota --region <region> --service-code ec2 --quota-code L-1216C47A --query Quota.Value   # vCPUs
+aws service-quotas get-service-quota --region <region> --service-code ec2 --quota-code L-0263D0A3 --query Quota.Value   # Elastic IP addresses
+aws ec2 describe-addresses --region <region> --query 'length(Addresses[?ServiceManaged==null])'                       # Elastic IP addresses in use
+```
 
 **What gets created**
 
@@ -42,14 +48,14 @@ Reference times:
 - An EKS cluster, in a version under standard AWS support.
 - 2 `m6a.xlarge` nodes (4 vCPU and 16 GiB each), which can scale to 4, with encrypted 100 GiB disks.
 - Encrypted `gp3` storage and the AWS Load Balancer Controller.
-- Every resource carries the tags `Project=OneConnect-SmartGateway` and `Customer=<your company>`.
+- The resources that Terraform creates carry the tags `Project=OneConnect-SmartGateway` and `Customer=<your company>`. The disks of the nodes and the volumes that Kubernetes creates do not.
 
 **With a VPC of yours**
 
 - The VPC, with DNS resolution and DNS hostnames enabled.
 - **A private subnet for the nodes**, with outbound internet access through a NAT gateway. Every node, every component and every internal load balancer takes an IP address from it:
-  - a `/26` is enough for the platform and 2 workspaces;
-  - for more workspaces, a `/25` or a larger subnet is needed.
+  - a `/26` is enough for the platform and 2 SAP Links;
+  - for more SAP Links, a `/25` or a larger subnet is needed.
 - **Subnets for the EKS control plane** in at least 2 availability zones, with 6 free IP addresses each. A `/28` is enough.
 - Permission to add the tag `kubernetes.io/role/internal-elb=1` to the node subnets.
 
@@ -68,7 +74,7 @@ Reference times:
 
 **After the installation**
 
-- **The Terraform state file** is downloaded from CloudShell. Without it, the infrastructure cannot be changed or deleted, and it contains sensitive data. Keep it in a safe place that your team controls.
+- **The Terraform state file** stays where Terraform ran: download it from CloudShell, or keep it on the workstation. Without it, the infrastructure cannot be changed or deleted, and it contains sensitive data. Keep it in a safe place that your team controls.
 - **The endpoint of the cluster API** is reachable from the internet for the installation, always with IAM authentication. It can be restricted to your IP ranges afterwards.
 
 ---
