@@ -19,7 +19,7 @@ Reference times:
 | **Cloud and region** | AWS or Azure, and the region | The region is fixed. Changing it later means reinstalling |
 | **Network range** | A private range, ideally a `/16` and at least a `/20`, that none of your networks use. **On AWS, if your policy does not allow a new VPC or a range that large**, the installation can use a VPC you already have ([section 2](#2-on-aws)) | If it overlaps your networks, SAP cannot reach the cluster through a VPN or a peering |
 | **Type of access** | Internal (recommended) or public | **Internal:** reached only from your private network, which must be connected to the network of the cluster (VPN, peering, Transit Gateway or ExpressRoute). **Public:** reached from the internet. **On Azure, the address of each SAP Link is public in both cases** (see [section 3](#3-on-azure)) |
-| **Domain and HTTPS** (optional) | The domain or subdomain, and who issues the certificate | Configured after the base installation. It needs a DNS record and a certificate |
+| **Domain and HTTPS** (optional) | The domain or subdomain, and who issues the certificate | The Helm charts 1.1.x do not configure them. Onibex configures them as part of an implementation; they need a DNS record and a certificate. See [Known Limitations](./Known_Limitations.md#access-and-network) |
 | **Contacts** | The people in charge of the cloud, the network and SAP | To coordinate access, connectivity and the SAP configuration |
 
 ---
@@ -52,6 +52,13 @@ Reference times:
   - for more workspaces, a `/25` or a larger subnet is needed.
 - **Subnets for the EKS control plane** in at least 2 availability zones, with 6 free IP addresses each. A `/28` is enough.
 - Permission to add the tag `kubernetes.io/role/internal-elb=1` to the node subnets.
+
+**With an EKS cluster you already have**, instead of creating one with the Terraform, the charts expect:
+
+- at least 2 nodes with 4 vCPU and 16 GiB each, for example `m6a.xlarge`;
+- the EBS CSI driver and a StorageClass named `gp3`. `values-aws.yaml` uses that name for the database, DataSyncHub and Kafka volumes;
+- the AWS Load Balancer Controller, which creates the Network Load Balancers of `values-aws.yaml`, and subnets tagged for it: `kubernetes.io/role/internal-elb=1` for internal load balancers and `kubernetes.io/role/elb=1` for public ones;
+- outbound internet access from the nodes, usually through a NAT gateway, to pull the container images.
 
 **If you have security policies**, define them before the installation ([details](https://github.com/Onibex/oneconnect-deployment/blob/main/terraform/aws/README.md#security-policies-of-the-customer)):
 
@@ -107,7 +114,7 @@ Reference times:
 | Users' browser | API gateway | 9000/TCP | The console calls the gateway directly |
 | SAP system | The address of each SAP Link | 8080/TCP | Sending the data. Each SAP Link has its own address |
 
-With a domain and HTTPS, the traffic goes through port 443.
+With a domain and HTTPS, which Onibex configures as part of an implementation, the traffic goes through port 443.
 
 If you restrict the outbound traffic of the cluster with a firewall or a proxy, the nodes need to reach these image registries:
 

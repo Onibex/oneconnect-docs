@@ -279,8 +279,11 @@ kubectl get svc internal-apigateway -n oneconnect
 | `JWT_SECRET` is not valid Base64, or decodes to fewer than 32 bytes | Auth log shows `WeakKeyException` or `DecodingException` on sign-in | Set `appSecrets.jwtSecret` to a valid value (the output of `openssl rand -hex 32` works), run `helm upgrade` and restart Auth |
 | Auth cannot reach its database | Auth log shows JDBC connection errors | Confirm MariaDB is running and that `database-secret` matches the database ([02 — Installation & Deployment](./02-Deployment_and_Installation.md)) |
 | The user has not completed registration | The user exists only after finishing registration from the link in the activation email | Configure SMTP so the email is delivered: [Configuring the Email Service](../Smart_Gateway/Using_the_Smart_Gateway/01-Configuring_Email_Service_SMTP.md); check `kubectl logs -n oneconnect -l app=emailbuilder --tail=100` |
+| The account is locked after 10 failed attempts | The console shows `Invalid username or password` even with the right password, and the Auth log shows `Login rejected, account locked` | Wait 15 minutes: the lock ends by itself |
 
 > 📌 `JWT_SECRET` comes from `appSecrets.jwtSecret`, which the chart requires at install. Use `openssl rand -hex 32` to generate it.
+
+> 📌 A session ends after 30 minutes without activity, or 8 hours after you log in. Then log in again.
 
 ### Login succeeds but secured screens return `500`
 

@@ -16,7 +16,7 @@ For the decisions, permissions, quotas and network ports needed before installin
 |---|---|---|
 | **Worker nodes** | EC2 `m6a.xlarge` | 2 nodes, 4 vCPU / 16 GB RAM each. |
 | **Control plane** | Amazon EKS | Managed control plane. |
-| **Storage** | EBS `gp3` SSD | 250 GB of storage. |
+| **Storage** | EBS `gp3` SSD | 260 GiB with the Terraform of the repository: two 100 GiB node disks and 60 GiB of persistent volumes (database 20 GiB, DataSyncHub 10 GiB and Kafka 30 GiB). |
 | **Networking** | NAT Gateway, Load Balancer | NAT Gateway, Load Balancer, data transfer, and associated network consumption. |
  
 ---
@@ -27,7 +27,7 @@ For the decisions, permissions, quotas and network ports needed before installin
 |---|---|---|
 | **Worker nodes** | VM `Standard_D4ds_v5` | 2 nodes, 4 vCPU / 16 GB RAM each. |
 | **Control plane** | Azure Kubernetes Service (AKS) | Managed control plane. |
-| **Storage** | Managed Disk (Premium SSD) | 250 GB of storage. |
+| **Storage** | Managed Disk (Premium SSD) | 60 GiB of persistent volumes (database 20 GiB, DataSyncHub 10 GiB and Kafka 30 GiB), plus the OS disk of each node. |
 | **Networking** | NAT Gateway, Azure Load Balancer | NAT Gateway, Load Balancer, data transfer, and associated network consumption. |
  
 ---
@@ -38,7 +38,7 @@ For the decisions, permissions, quotas and network ports needed before installin
 |---|---|---|
 | **Worker nodes** | Compute Engine `n2d-standard-4` | 2 nodes, 4 vCPU / 16 GB RAM each. |
 | **Control plane** | Google Kubernetes Engine (GKE) | Managed control plane. |
-| **Storage** | Persistent Disk SSD | 250 GB of storage. |
+| **Storage** | Persistent Disk SSD | 60 GiB of persistent volumes (database 20 GiB, DataSyncHub 10 GiB and Kafka 30 GiB), plus the OS disk of each node. |
 | **Networking** | Cloud NAT, Cloud Load Balancing | NAT Gateway, Load Balancer, data transfer, and associated network consumption. |
  
 ---
@@ -53,6 +53,21 @@ Regardless of the cloud provider chosen, the POC cluster will provide the follow
 | **Total vCPUs** | 8 |
 | **Total RAM** | 32 GB |
 | **Control plane** | Fully managed by the cloud provider |
+
+---
+
+## Capacity per SAP Link
+
+These figures are the Kubernetes resource requests of the Helm charts 1.1.1 with their default values, the same on AWS, Azure and GCP. The limits are higher. Use them to check that the nodes have room for the SAP Links you plan.
+
+| What runs | CPU requested | Memory requested |
+|---|---|---|
+| The platform (`oneconnect` chart, with DataSyncHub off) | 0.95 vCPU | 3.8 GiB |
+| Kafka, Schema Registry and AKHQ (`kafka-platform` chart, without the Strimzi operator) | 0.85 vCPU | 2.75 GiB |
+| Each SAP Link with the default Advanced Settings: 3 Producer and 3 Consumer pods, each one requesting 250m of CPU and 300 MiB of memory | 1.5 vCPU | 1.76 GiB |
+| The Kafka Connect of a SAP Link, when you configure it | 0.25 vCPU | 1 GiB |
+
+To fit more SAP Links, add nodes, or lower the **Advanced Settings** of each SAP Link (see [Creating SAP Links](./Using_the_Smart_Gateway/03-Creating_a_SAP_Link.md#stage-4-advanced-settings)).
  
 ---
  

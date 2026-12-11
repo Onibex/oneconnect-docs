@@ -160,7 +160,7 @@ curl -s -w "\n%{http_code}\n" \
 | Cause | Check |
 |---|---|
 | SM59 destination differs from the SAP Link URL | Host, port, and full path including the workspace ID — use the URL shown by the platform as-is. See [Endpoint Customization (SM59)](../SAP_Data_Modeler/Data_Modeler_Manuals/15-Endpoint_Customization_SM59.md) |
-| Ingress path not present for this SAP Link (ingress mode) | `kubectl get ingress producer-oneconnect -n oneconnect -o yaml \| grep <workspace-id>`. If the path is missing, the Builder log shows `ERROR sending request:` at the time the SAP Link was created; remove the SAP Link and create it again once the cause is fixed |
+| The Ingress of the chart is on (`networking.ingress.enabled: true`) | The charts 1.1.x do not support it for SAP Links: the builder does not create their load balancer, so they get no address ([Known Limitations](../Smart_Gateway/Known_Limitations.md#access-and-network)). Turn it off with `helm upgrade`, then remove the SAP Link and create it again |
 | Load balancer address not yet assigned (load balancer mode) | The platform reports `LoadBalancer external address not yet assigned for workspace: <workspace-id>`. Check `kubectl get svc producer-<workspace-id>-loadbalancer -n oneconnect` and retry once `EXTERNAL-IP` is set — see [02 §7](./02-Deployment_and_Installation.md#7-no-external-ip--cannot-reach-the-ui) |
 | SAP cannot reach the cluster | Firewall, proxy, or Cloud Connector — on BTP see the [Kyma troubleshooting](../Smart_Gateway/BTP/SmartGateway_BTP_Kyma_Deployment.md#troubleshooting) |
 | The entity is not scheduled or activated in SAP | See [Entity Execution (Batch Mode)](../SAP_Data_Modeler/Data_Modeler_Manuals/04-Entity_Execution_Batch_Mode.md) |

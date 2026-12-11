@@ -16,6 +16,7 @@ Before diagnosing anything, know the chart's normal timings:
 | MariaDB wait init container (`wait-for-database`) | Up to **300 seconds** per attempt | `auth`, `builder`, `cwcback`, `logs`, and `metrics` legitimately sit in `Init:0/1` for minutes |
 | MariaDB readiness probe | **200 seconds** initial delay | MariaDB is the long pole on a cold install |
 | `frontend-apigateway-sync` post-install hook | Waits up to **600 s** for the API Gateway load balancer address, then up to **10 min** for the frontend rollout | Helm waits for this hook before reporting success |
+| First SAP Link, and its first Kafka Connect | The nodes pull their images: about 250 MB each for the Producer and the Consumer, and about 1 GB for Kafka Connect | Their pods stay in `ContainerCreating` while the images download |
 | Recommended install timeout | `--timeout 20m` | Gives the post-install hook the time it needs (see [§9](#9-helm-reports-failed-post-install-timed-out-waiting-for-the-condition)) |
 
 ```bash
@@ -68,7 +69,7 @@ Error: INSTALLATION FAILED: execution error at (oneconnect/templates/secrets.yam
 | `akhq.security.jwtSecret is required` (kafka-platform) | `akhq.security.jwtSecret` in `charts/kafka-platform/secrets.local.yaml` |
 | `akhq.security.users[].password (SHA-256) is required` (kafka-platform) | The SHA-256 of the AKHQ admin password (`echo -n 'pwd' \| sha256sum`) |
 
-**Fix** — add `--values charts/oneconnect/secrets.local.yaml` (or `--values charts/kafka-platform/secrets.local.yaml` for `kafka-platform`) to the command, or set `database.existingSecret` / `appSecrets.existingSecret` to Secrets you created.
+**Fix** — add `--values charts/oneconnect/secrets.local.yaml` (or `--values charts/kafka-platform/secrets.local.yaml` for `kafka-platform`) to the command, or set `database.existingSecret` and `appSecrets.existingSecret` to Secrets you created, for example from AWS Secrets Manager or Azure Key Vault with External Secrets. The database Secret needs the keys `root-password`, `database-name`, `username` and `password`, and the application Secret the keys `jwt-secret`, `soft-token` and `email-password`.
 
 ### Render the templates without installing
 
@@ -212,7 +213,7 @@ kubectl describe pod -n oneconnect <pod-name> | grep -A10 Events
 | `had untolerated taint` | Nodes are tainted | Add matching entries under `scheduling.tolerations` in values (see the scope note below) |
 | `didn't match node affinity` | `scheduling.nodeAffinity` rules exclude all nodes | Correct the rules; they apply only with `scheduling.nodeAffinity.enabled: true` |
 
-As a sizing reference, the `oneconnect` chart requests roughly **4.2 GiB of memory and 1 vCPU** with the defaults, and the Kafka broker requests 2 GiB on its own. Each workspace created later adds its own Producer, Consumer, and Kafka Connect pods.
+As a sizing reference, with the charts 1.1.1 and their defaults the `oneconnect` chart requests about **3.8 GiB of memory and 0.95 vCPU**, and the Kafka broker requests 2 GiB on its own. Each SAP Link adds its Producer and Consumer pods, 1.5 vCPU and about 1.76 GiB with the default Advanced Settings, and its Kafka Connect when you configure it. See [Capacity per SAP Link](../Smart_Gateway/Minimum_Requirements.md#capacity-per-sap-link).
 
 Check capacity:
 
@@ -226,6 +227,22 @@ kubectl describe nodes | grep -A6 "Allocated resources"
 `scheduling.tolerations` applies to the platform Deployments (`apigateway`, `auth`, `builder`, `cwcback`, `datasynchub`, `emailbuilder`, `frontendoneconnect`, `logs`, `metrics`, `otel-collector`) and to the workspace pods the Builder creates.
 
 > 💡 Keep at least one node pool without taints for the database (`database-0`) and the setup jobs (`database-config`, `frontend-apigateway-sync`). If `database-0` is `Pending` with `had untolerated taint` while the other pods schedule, add an untainted node pool.
+
+### The node subnet runs out of IP addresses (existing VPC on AWS)
+
+With a VPC you already have on AWS, every node, every pod and every internal load balancer takes an IP address from the node subnet. A `/26` holds the platform and 2 SAP Links: see the capacity in the [Terraform README](https://github.com/Onibex/oneconnect-deployment/blob/main/terraform/aws/README.md#option-b-an-existing-vpc-of-the-customer).
+
+**Symptom** — new pods stay in `ContainerCreating`, with the event `failed to assign an IP address to container`.
+
+**Confirm** — check the free IP addresses of the node subnet, and the pods that wait:
+
+```bash
+aws ec2 describe-subnets --region <region> --subnet-ids <node-subnet-ids> --query 'Subnets[].AvailableIpAddressCount' --output text
+kubectl get pods -A --field-selector=status.phase=Pending
+kubectl get events -A --field-selector reason=FailedCreatePodSandBox
+```
+
+**Fix** — remove the SAP Links you no longer use. For more SAP Links, the node subnet must be larger: plan it before the installation.
 
 ---
 
@@ -446,6 +463,7 @@ helm upgrade oneconnect charts/oneconnect \
 | Include `--values values-<cloud>.yaml` | Keeps the cloud-specific settings (`cloudProvider`, storage classes, annotations) applied |
 | Include any other `--set` you used | For example storage class overrides ([§4](#4-persistentvolumeclaim-problems)) or `scheduling.tolerations` |
 | Include `--timeout 20m` | The post-install/post-upgrade hook runs again on every upgrade ([§9](#9-helm-reports-failed-post-install-timed-out-waiting-for-the-condition)) |
+| Do not use `--reuse-values` after a release ended as `failed` | Helm would take the values of the last release that succeeded. Pass the same files and flags as the installation instead |
 | New image tag not taking effect | `imagePullPolicy: IfNotPresent` — force with `kubectl rollout restart deployment -n oneconnect` |
 | Existing Producer/Consumer not upgraded | They are created from the Builder's `DOCKER_IMAGE_VERSION_*` values at SAP Link creation time; existing ones keep their original tag until recreated |
 
