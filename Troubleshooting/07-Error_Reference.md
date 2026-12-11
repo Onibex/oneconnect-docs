@@ -22,7 +22,7 @@ SAP  ──▶  Producer  ──▶  Kafka  ──▶  Consumer  ──▶  Kafk
 | [API Gateway](#api-gateway) | 2 |
 | [Logs](#logs) | 4 |
 | [SAP OTel Bridge](#sap-otel-bridge) | 2 |
-| [Helm](#helm) | 9 |
+| [Helm](#helm) | 10 |
 | [Kubernetes](#kubernetes) | 14 |
 | [MariaDB](#mariadb) | 5 |
 

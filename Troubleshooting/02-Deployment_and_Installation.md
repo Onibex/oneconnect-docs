@@ -213,7 +213,7 @@ kubectl describe pod -n oneconnect <pod-name> | grep -A10 Events
 | `had untolerated taint` | Nodes are tainted | Add matching entries under `scheduling.tolerations` in values (see the scope note below) |
 | `didn't match node affinity` | `scheduling.nodeAffinity` rules exclude all nodes | Correct the rules; they apply only with `scheduling.nodeAffinity.enabled: true` |
 
-As a sizing reference, with the charts 1.1.1 and their defaults the `oneconnect` chart requests about **3.8 GiB of memory and 0.95 vCPU**, and the Kafka broker requests 2 GiB on its own. Each SAP Link adds its Producer and Consumer pods, 1.5 vCPU and about 1.8 GiB with the default Advanced Settings, and its Kafka Connect when you configure it. See [Capacity per SAP Link](../Smart_Gateway/Minimum_Requirements.md#capacity-per-sap-link).
+As a sizing reference, with the charts 1.1.1 and their defaults the `oneconnect` chart requests about **3.8 GiB of memory and 0.95 vCPU**, and the Kafka broker requests 2 GiB on its own. Each SAP Link adds its Producer and Consumer pods, 1.5 vCPU and about 1.76 GiB with the default Advanced Settings, and its Kafka Connect when you configure it. See [Capacity per SAP Link](../Smart_Gateway/Minimum_Requirements.md#capacity-per-sap-link).
 
 Check capacity:
 
