@@ -40,7 +40,11 @@ With the variant that installs Kafka, the chart creates the Kafka connection `de
 
 ## DataSyncHub
 
-- **DataSyncHub is not available in the charts 1.1.x.** It is off by default (`services.datasynchub.enabled: false`). The chart still creates its `datasynchub` namespace and a 10 GiB volume.
+- **DataSyncHub is not available in the charts 1.1.x.** It is off by default (`services.datasynchub.enabled: false`). The chart still creates its `datasynchub` namespace and a 10 GiB volume claim, `st-datasynchub`. On AWS and Azure the claim stays `Pending` and no disk is created, because their storage classes wait for a pod that uses it.
+
+## OpenTelemetry collector
+
+- **The collector sends traces and logs to Jaeger and Loki, which the charts do not install.** The Producer, Consumer, Ask SAP and SAP OTel Bridge pods are configured to send OpenTelemetry data to `otel-collector`, which forwards the traces to `jaeger` and the logs to `loki`, in an `observability` namespace. Without them, the log of `otel-collector` repeats `Exporting failed` with `no such host`, and those traces and logs are dropped. The console does not use them: its logs, including the SAP events that Traceability receives, come from the Logs service. You can ignore those messages.
 
 ## Azure Cloud Shell
 
