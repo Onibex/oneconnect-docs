@@ -140,7 +140,7 @@ If you restrict the outbound traffic of the cluster with a firewall or a proxy, 
 
 ## 6. What Onibex provides
 
-- **Everything needed to install it is public:** the Helm charts and the Terraform code in [oneconnect-deployment](https://github.com/Onibex/oneconnect-deployment), the [source code](../README.md#smart-gateway-source-code) of every component, and this documentation, with the [AWS](./AWS/SmartGateway_Helm_Chart_AWS.md) and [Azure](./Azure/SmartGateway_Helm_Chart_Azure.md) installation guides.
+- **Everything needed to install it is public:** the Helm charts and the Terraform code in [oneconnect-deployment](https://github.com/Onibex/oneconnect-deployment), the [source code](./README.md#smart-gateway-source-code) of every component, and this documentation, with the [AWS](./AWS/SmartGateway_Helm_Chart_AWS.md) and [Azure](./Azure/SmartGateway_Helm_Chart_Azure.md) installation guides.
 - **The container images** are public on Docker Hub: the installation needs no Docker Hub account or token.
 - **Implementation and support**, if you want them: the installation and its verification, the addresses for SAP, and enterprise support. See [Implementation and Support](../README.md#implementation-and-support).
 
